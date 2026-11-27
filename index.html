@@ -352,7 +352,7 @@ footer .base{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-
       <p class="lede rv d1">Post any job, big or small, or find a hand on site for a few days. Verified local trades apply and you choose who does it. Free to join, with no lead fees.</p>
       <div class="hero-actions rv d2">
         <a class="btn btn-hi" href="#get">Post a job</a>
-        <a class="btn btn-line" href="#trades">I'm a trade</a>
+        <a class="btn btn-line" href="./app/?mode=customer&amp;join=1" data-join>Join as a trade</a>
       </div>
       <p class="live rv d3" id="heroLive">&nbsp;</p>
     </div>
@@ -534,7 +534,7 @@ footer .base{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-
         <div><span class="ic" data-i="star"></span><p><b>Build your team</b><span>Save the trades you rate to My Team, book them again in a tap and send them work first. Your accreditations, insurance and reviews from paid jobs sit on one profile.</span></p></div>
         <div><span class="ic" data-i="pound"></span><p><b>No lead fees, paid on time</b><span>Applying is free. When you're booked the customer pays up front, and you're paid as soon as the job is signed off.</span></p></div>
       </div>
-      <div class="hero-actions rv d3"><a class="btn btn-hi" href="#get">Join as a trade</a></div>
+      <div class="hero-actions rv d3"><a class="btn btn-hi" href="./app/?mode=customer&amp;join=1" data-join>Join as a trade</a></div>
     </div>
   </div>
 </section>
@@ -612,6 +612,8 @@ footer .base{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-
 <script src="./shared/icons.js"></script>
 <script src="./shared/store.js"></script>
 <script>
+/* tracked campaign links: onsitetrades.app/?src=code counts a scan and carries the code into sign-up */
+(function () { const src = (new URLSearchParams(location.search).get('src') || '').replace(/[^a-z0-9-]/gi, '').slice(0, 30); if (!src) return; try { if (!sessionStorage.getItem('th-src-' + src)) { TH.trackLink(src, 'scans'); sessionStorage.setItem('th-src-' + src, '1'); } } catch (e) {} document.querySelectorAll('[data-join]').forEach((a) => { a.href += '&src=' + src; }); })();
 (function () {
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));

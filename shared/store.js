@@ -38,7 +38,15 @@
     return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   }
   /* Platform fee on paid bookings. The rate is a placeholder until the founders agree it. */
-  const FEE_RATE = 0.10;
+  const DEFAULT_SETTINGS = { feeRate: 0.10, feePayer: 'trade', depositOver: 1000, depositPct: 0.25, jobExpiryDays: 14, cancelFreeHours: 24, lateCancelPct: 0.25, disabledTrades: [], openAreas: null };
+  const settings = () => Object.assign({}, DEFAULT_SETTINGS, (state && state.settings) || {});
+  /* Split a booking amount into what the customer is charged, the ON SITE fee and the trade payout, using the HQ fee settings. */
+  function fees(amount) {
+    const st = settings(), f = Math.round(amount * st.feeRate * 100) / 100;
+    const cf = st.feePayer === 'customer' ? f : st.feePayer === 'split' ? Math.round(f / 2 * 100) / 100 : 0;
+    const tf = Math.round((f - cf) * 100) / 100;
+    return { amount, fee: f, customerFee: cf, tradeFee: tf, total: amount + cf, payout: amount - tf };
+  }
   const DAYS = { 'Half a day': 0.5, '1 day': 1, '2 to 3 days': 3, 'About a week': 5, 'Two weeks or more': 10 };
   const daysOf = (d) => DAYS[d] || 1;
   /* Location privacy: public positions snap to a grid of roughly 0.2 mile cells, so the true spot is never shown. */
@@ -249,8 +257,9 @@
     jobs.forEach((j) => {
       if (!j.hiredId) return;
       const amount = j.dayRate ? j.dayRate * (j.duration === '2 to 3 days' ? 2 : 1) : j.agreed;
-      const fee = Math.round(amount * FEE_RATE * 100) / 100;
-      j.pay = { amount, fee, payout: amount - fee, method: 'Visa ending 4242', heldAt: (j.postedAt || now) + HOUR, state: j.status === 'done' ? 'paid' : 'held', releasedAt: j.status === 'done' ? (j.doneAt || now) + HOUR : null };
+      const f = Math.round(amount * 0.10 * 100) / 100;
+      j.pay = { amount, fee: f, customerFee: 0, tradeFee: f, total: amount, payout: amount - f, deposit: 0, method: 'Visa ending 4242', heldAt: (j.postedAt || now) + HOUR, state: j.status === 'done' ? 'paid' : 'held', releasedAt: j.status === 'done' ? (j.doneAt || now) + HOUR : null };
+      if (j.status !== 'done') j.reminded = true;
     });
 
     const threads = {};
@@ -296,10 +305,26 @@
     const tDan = traders.find((t) => t.id === 't1'); tDan.invites = 6; tDan.invitesJoined = 4; tDan.foundingNo = 12; tDan.appsYear = 46;
     // how trades have rated each customer
     const crate = { c1: [5.0, 4], c2: [4.9, 7], c3: [4.8, 3], c4: [4.7, 22], c5: [5.0, 2], c6: [4.4, 9], c7: [4.9, 5], c8: [4.6, 14], c9: [4.8, 3], c10: [5.0, 2], c11: [4.9, 4], c12: [5.0, 1], c13: [4.9, 31], c14: [4.8, 12], c15: [4.7, 9], c16: [5.0, 6] };
-    customers.forEach((c) => { const x = crate[c.id] || [5, 1]; c.rating = x[0]; c.ratings = x[1]; c.paidOnTime = x[0] >= 4.7; });
+    customers.forEach((c) => { const x = crate[c.id] || [5, 1]; c.rating = x[0]; c.ratings = x[1]; c.paidOnTime = x[0] >= 4.7; c.addresses = [{ label: 'Home', line: (2 + Math.floor(r() * 80)) + ' ' + STREETS[Math.floor(r() * STREETS.length)], postcode: c.postcode }]; });
+    customers.find((c) => c.id === 'c1').addresses.push({ label: 'Mum\'s flat', line: 'Flat 3, 41 Ewell Road', postcode: 'KT6 6AF' });
+    traders.forEach((t) => { t.cancellations = t.id === 't14' ? 1 : 0; t.noShows = 0; t.repeatPct = Math.round(12 + r() * 30); t.gallery = []; });
     return {
-      v: 5, seededAt: now, traders, customers, jobs, threads, weeks, activity,
+      v: 6, seededAt: now, traders, customers, jobs, threads, weeks, activity,
       crew: ['t33', 't29', 't15', 't2', 't4'], foundingTarget: 100,
+      settings: Object.assign({}, DEFAULT_SETTINGS),
+      saved: ['t6', 't2'],
+      posts: [
+        { id: 'p1', authorId: 't7', kind: 'help', text: 'Need a decent labourer Thursday and Friday in Esher, footings for a garden room. £140 a day, 8 till 4.', at: now - 50 * MIN, replies: [{ authorId: 't33', text: 'I\'m free both days mate, sending you a message now.', at: now - 41 * MIN }], likes: 3, area: 'Esher' },
+        { id: 'p2', authorId: 't2', kind: 'question', text: 'Anyone know a good merchant round Kingston for unvented cylinder parts that isn\'t a 3 week wait?', at: now - 3 * HOUR, replies: [{ authorId: 't26', text: 'Try the one on Cambridge Road, they had Megaflo spares in stock Monday.', at: now - 2.6 * HOUR }, { authorId: 't14', text: 'Same, they\'re good. Ask for the trade counter.', at: now - 2.1 * HOUR }], likes: 6, area: 'Tolworth' },
+        { id: 'p3', authorId: 't21', kind: 'recommend', text: 'Big shout to Josh Kemp, labourer for three days on a rewire. On time every day and left the place spotless. Add him to your team.', at: now - 9 * HOUR, replies: [], likes: 11, area: 'Kingston' },
+        { id: 'p4', authorId: 't4', kind: 'tip', text: 'If you\'re quoting fitted wardrobes, photograph the ceiling line before you measure. Saved me a remake twice this year.', at: now - 26 * HOUR, replies: [{ authorId: 't9', text: 'Good shout. Same with kitchens and old bowed walls.', at: now - 24 * HOUR }], likes: 9, area: 'Long Ditton' },
+        { id: 'p5', authorId: 't12', kind: 'question', text: 'What are people charging for a skim on a standard double bedroom at the moment? Getting asked a lot.', at: now - 2 * DAY, replies: [{ authorId: 't27', text: 'Round here most quote between £350 and £450 for walls and ceiling.', at: now - 1.9 * DAY }], likes: 4, area: 'Teddington' },
+      ],
+      links: [
+        { id: 'l1', code: 'jay-cards', label: 'Jay\'s site visit cards', source: 'QR on business card', scans: 64, signups: 19, bookings: 7, at: now - 12 * DAY },
+        { id: 'l2', code: 'insta-bio', label: 'Instagram bio', source: '@tradehuntergroup', scans: 212, signups: 31, bookings: 11, at: now - 20 * DAY },
+        { id: 'l3', code: 'abp-southampton', label: 'Southampton port posters', source: 'Jack\'s ABP contact, not live yet', scans: 0, signups: 0, bookings: 0, at: now - 1 * DAY },
+      ],
       audit: [
         { at: now - 26 * HOUR, who: 'Jay Ferguson', action: 'Approved documents', about: 'Josh Kemp (Kemp Labour)' },
         { at: now - 3 * DAY, who: 'Jack Lever', action: 'Approved documents', about: 'Callum Byrne (Byrne Groundworks)' },
@@ -325,7 +350,7 @@
       const raw = localStorage.getItem(KEY);
       if (raw) {
         const s = JSON.parse(raw);
-        if (s && s.v === 5 && Date.now() - s.seededAt < 36 * HOUR) return s;
+        if (s && s.v === 6 && Date.now() - s.seededAt < 36 * HOUR) return s;
       }
     } catch (e) { /* private mode */ }
     const s = seed();
@@ -358,11 +383,11 @@
     const a = AREAS[c.area] || AREAS.Surbiton;
     const j = {
       id: uid('j'), ref: 'TH-' + (40200 + s.jobs.length), customerId: c.id, trade: d.trade, title: d.title, desc: d.desc || '',
-      budget: d.budget || BUDGETS[5], when: d.when || WHEN[1], area: c.area, postcode: c.postcode,
+      budget: d.budget || BUDGETS[5], when: d.when || WHEN[1], area: c.area, postcode: d.address ? d.address.postcode : c.postcode,
       pos: [a[0] + (Math.random() - 0.5) * 0.004, a[1] + (Math.random() - 0.5) * 0.006],
       status: 'open', postedAt: Date.now(), applications: [], hiredId: null, scheduledFor: null, agreed: null, startedAt: null, doneAt: null, review: null,
       photos: d.photos || [], views: 0, dayRate: d.dayRate || null, start: d.start || null, duration: d.duration || null,
-      hourly: d.hourly || null, teamFirst: !!d.teamFirst, extras: [], address: (2 + Math.floor(Math.random() * 80)) + ' ' + STREETS[Math.floor(Math.random() * STREETS.length)],
+      hourly: d.hourly || null, teamFirst: !!d.teamFirst, extras: [], address: d.address ? d.address.line : (2 + Math.floor(Math.random() * 80)) + ' ' + STREETS[Math.floor(Math.random() * STREETS.length)],
     };
     s.jobs.unshift(j);
     log('post', trade(j.trade).name + ' job posted in ' + j.area + ': ' + j.title);
@@ -391,7 +416,7 @@
     (j, t) => 'Available for this. Based in ' + t.area + ' so I can be on site by 7.30.',
   ];
   const BANDS = { 'Under £250': [90, 240], '£250 to £500': [260, 490], '£500 to £1,000': [520, 980], '£1,000 to £5,000': [1100, 4200], '£5,000 and over': [5200, 9800], 'Not sure yet': [150, 900] };
-  function guessQuote(j) { if (j.dayRate) return j.dayRate; const b = BANDS[j.budget] || [150, 600]; return Math.round((b[0] + Math.random() * (b[1] - b[0])) / 5) * 5; }
+  function guessQuote(j) { if (j.hourly) return Math.max(20, j.hourly.rate + Math.round((Math.random() - 0.4) * 3) * 5); if (j.dayRate) return j.dayRate; const b = BANDS[j.budget] || [150, 600]; return Math.round((b[0] + Math.random() * (b[1] - b[0])) / 5) * 5; }
 
   function apply(jobId, traderId, message, quote) {
     const j = job(jobId), t = trader(traderId);
@@ -411,10 +436,11 @@
     j.scheduledFor = j.scheduledFor || atDay(1, 9, 0);
     const meLost = traderId !== get().me.traderId && j.applications.some((x) => x.traderId === get().me.traderId);
     j.applications.forEach((x) => { x.status = x.traderId === traderId ? 'hired' : 'declined'; });
-    const amount = bookingTotal(j);
-    const fee = Math.round(amount * FEE_RATE * 100) / 100;
-    j.pay = { amount, fee, payout: amount - fee, method: 'Visa ending 4242', heldAt: Date.now(), state: 'held', releasedAt: null };
-    push(jobId, traderId, { from: 'sys', text: 'Job booked. ' + money(amount) + ' paid and held by ON SITE until the work is signed off.' });
+    if (j.hourly && a) j.hourly.rate = a.quote;
+    const amount = bookingTotal(j), st = settings();
+    const staged = !j.dayRate && !j.hourly && amount >= st.depositOver;
+    j.pay = Object.assign(fees(amount), { method: 'Visa ending 4242', heldAt: Date.now(), state: 'held', releasedAt: null, deposit: staged ? Math.round(amount * st.depositPct) : 0, depositReleased: false });
+    push(jobId, traderId, { from: 'sys', text: staged ? 'Job booked. Deposit of ' + money(j.pay.deposit) + ' paid and held. The balance is paid when the work is signed off.' : 'Job booked. ' + money(j.pay.total) + ' paid and held by ON SITE until the work is signed off.' });
     if (meLost) notify('trade', 'Filled: ' + j.title + ' has been booked with another trade.', { job: j.id });
     log('hire', customer(j.customerId).name + ' hired ' + t.name + ', ' + money(j.agreed) + ' agreed');
     if (traderId === get().me.traderId) notify('trade', customer(j.customerId).name + ' hired you for ' + j.title, { job: j.id });
@@ -425,7 +451,7 @@
     if (j.dayRate) return (j.agreed || j.dayRate) * daysOf(j.duration);
     return j.agreed || 0;
   }
-  function setFee(p) { p.fee = Math.round(p.amount * FEE_RATE * 100) / 100; p.payout = p.amount - p.fee; }
+  function setFee(p) { Object.assign(p, fees(p.amount)); }
   /* Customer signs the work off: the held payment is released and paid out to the trade. */
   function releasePay(jobId) {
     const j = job(jobId); if (!j || !j.pay || j.pay.state !== 'held') return;
@@ -439,8 +465,8 @@
   }
   function refund(jobId, who) {
     const j = job(jobId); if (!j || !j.pay) return;
-    j.pay.state = 'refunded'; j.pay.refundedAt = Date.now();
-    (get().audit = get().audit || []).unshift({ at: Date.now(), who: who || 'HQ', action: 'Refunded ' + money(j.pay.amount), about: j.ref + ', ' + j.title });
+    j.pay.state = 'refunded'; j.pay.refundedAt = Date.now(); j.pay.refundAmount = j.pay.total || j.pay.amount;
+    (get().audit = get().audit || []).unshift({ at: Date.now(), who: who || 'HQ', action: 'Refunded ' + money(j.pay.refundAmount), about: j.ref + ', ' + j.title });
     log('pay', 'Refund of ' + money(j.pay.amount) + ' on ' + j.ref);
     if (posterSide(j)) notify(posterSide(j), 'Refund of ' + money(j.pay.amount) + ' issued for ' + j.title + '.', { job: j.id });
     save();
@@ -488,6 +514,96 @@
     log('report', 'New report: ' + kind + ' on ' + about);
     save();
   }
+  /* Cancelling a booking. Free cancellation up to cancelFreeHours before; later than that the trade keeps lateCancelPct. A trade cancelling reopens the job. */
+  function cancelBooking(jobId, by, reason) {
+    const j = job(jobId), t = trader(j.hiredId), c = customer(j.customerId), st = settings(); if (!j || !t) return;
+    const late = j.scheduledFor && j.scheduledFor - Date.now() < st.cancelFreeHours * HOUR;
+    if (j.pay) {
+      const keep = by === 'customer' && late ? Math.round(j.pay.amount * st.lateCancelPct) : 0;
+      j.pay.state = 'refunded'; j.pay.refundedAt = Date.now(); j.pay.refundAmount = j.pay.total - keep; j.pay.kept = keep;
+    }
+    if (by === 'trade') {
+      t.cancellations = (t.cancellations || 0) + 1;
+      j.status = 'open'; j.hiredId = null; j.scheduledFor = null; j.applications.forEach((a) => { if (a.traderId === t.id) a.status = 'withdrawn'; else if (a.status === 'declined') a.status = 'pending'; });
+      if (posterSide(j)) notify(posterSide(j), t.name + ' had to cancel. You\'ve been refunded in full and the job is open again.', { job: j.id });
+    } else {
+      if (late) c.lateCancels = (c.lateCancels || 0) + 1;
+      j.status = 'cancelled'; j.cancelledAt = Date.now();
+      if (t.id === get().me.traderId) notify('trade', c.name + ' cancelled ' + j.title + (late ? '. You keep ' + money(j.pay ? j.pay.kept : 0) + ' for the late cancellation.' : '.'), { job: j.id });
+    }
+    j.cancel = { by, reason: reason || '', at: Date.now(), late: !!late };
+    log('cancel', (by === 'trade' ? t.name : c.name) + ' cancelled ' + j.ref + (late ? ' (late)' : ''));
+    save();
+  }
+  function respondReview(jobId, text) { const j = job(jobId); if (j && j.review) { j.review.reply = { text, at: Date.now() }; save(); } }
+  function hideReview(jobId, who) { const j = job(jobId); if (j && j.review) { j.review.hidden = true; (get().audit = get().audit || []).unshift({ at: Date.now(), who: who || 'HQ', action: 'Hid a review', about: j.ref + ', ' + trader(j.hiredId).name }); save(); } }
+  function repost(jobId) { const j = job(jobId); if (!j) return; j.status = 'open'; j.postedAt = Date.now(); j.applications = []; log('post', 'Reposted ' + j.title.toLowerCase() + ' in ' + j.area); save(); }
+  function toggleSaved(traderId) { const s = get(); s.saved = s.saved || []; s.saved = s.saved.includes(traderId) ? s.saved.filter((x) => x !== traderId) : s.saved.concat(traderId); save(); }
+  function addAddress(customerId, a) { const c = customer(customerId); c.addresses = c.addresses || []; c.addresses.push(a); save(); }
+  function addGallery(traderId, urls) { const t = trader(traderId); t.gallery = (t.gallery || []).concat(urls).slice(-12); save(); }
+  /* A new trade signs up in the app: they go into the HQ verification queue with the documents they gave. */
+  function joinAsTrade(d) {
+    const s = get(), id = 't' + (100 + s.traders.length);
+    const a = AREAS[d.area] || AREAS.Surbiton;
+    const docs = [{ type: 'Photo ID', detail: (d.idType || 'Driving licence') + ' and selfie, waiting for face match', status: 'waiting' }, { type: 'Public liability insurance', detail: d.insurance || 'Not provided', status: d.insurance && d.insurance !== 'None yet' ? 'waiting' : 'missing' }];
+    if (d.route === 'qualified') docs.push({ type: 'Accreditation', detail: d.accred || 'Qualification certificate', status: 'waiting' });
+    if (d.companyNo) docs.push({ type: 'Companies House', detail: 'Company number ' + d.companyNo, status: 'waiting' });
+    const t = { id, name: d.name, business: d.business || d.name, trade: d.trade, area: d.area, pos: [a[0] + (Math.random() - 0.5) * 0.01, a[1] + (Math.random() - 0.5) * 0.016], home: null, online: false, status: 'pending', rating: 0, reviews: 0, jobsDone: 0, years: d.years || 1, responseMins: 15, since: 'Today', tone: TONES[s.traders.length % TONES.length], accred: d.route === 'qualified' ? (d.accred || null) : null, insurance: d.insurance, about: d.about || '', dayRate: 200, docs, tick: d.route === 'qualified' ? 'qualified' : 'experience', business_type: d.companyNo ? 'Limited company' : 'Sole trader', email: d.email, privacy: 0.2, travel: 10, avail: { mode: 'off' }, alerts: { trades: [d.trade], radius: 10, onlyAvailable: true }, invites: 0, appsYear: 0, joinedAt: Date.now() };
+    t.home = t.pos.slice();
+    s.traders.push(t);
+    log('signup', t.name + ' (' + t.business + ') joined and uploaded ' + docs.filter((x) => x.status === 'waiting').length + ' documents');
+    if (d.src) trackLink(d.src, 'signups');
+    save(); return t;
+  }
+  /* Community: questions, recommendations, tips and requests for a hand. A request can become a job. */
+  function addPost(authorId, kind, text) {
+    const s = get(); s.posts = s.posts || [];
+    const p = { id: uid('p'), authorId, kind, text, at: Date.now(), replies: [], likes: 0, area: trader(authorId).area };
+    s.posts.unshift(p); log('community', trader(authorId).name + ' posted in the community');
+    const others = s.traders.filter((t) => t.status === 'verified' && t.id !== authorId);
+    const who = others[Math.floor(Math.random() * others.length)];
+    s.sims.push({ kind: 'postreply', postId: p.id, traderId: who.id, dueAt: Date.now() + 5000 });
+    save(); return p;
+  }
+  function replyPost(postId, authorId, text) { const p = (get().posts || []).find((x) => x.id === postId); if (!p) return; p.replies.push({ authorId, text, at: Date.now() }); if (p.authorId === get().me.traderId && authorId !== p.authorId) notify('trade', trader(authorId).name + ' replied to your post', { post: postId }); save(); }
+  function likePost(postId) { const p = (get().posts || []).find((x) => x.id === postId); if (p) { p.likes += 1; p.liked = true; save(); } }
+  function hidePost(postId, who) { const p = (get().posts || []).find((x) => x.id === postId); if (p) { p.hidden = true; (get().audit = get().audit || []).unshift({ at: Date.now(), who: who || 'HQ', action: 'Hid a community post', about: trader(p.authorId).name }); save(); } }
+  function postToJob(postId, d) { const p = (get().posts || []).find((x) => x.id === postId); const j = postJob(Object.assign({ customerId: get().me.tradeCustomerId }, d)); if (p) { p.jobId = j.id; } save(); return j; }
+  /* Tracked links and QR codes for campaigns (Jay's site cards, port posters, Instagram). */
+  function addLink(label, source) { const s = get(); s.links = s.links || []; const code = label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 20) || uid('l'); const l = { id: uid('l'), code, label, source, scans: 0, signups: 0, bookings: 0, at: Date.now() }; s.links.unshift(l); save(); return l; }
+  function trackLink(code, field) { const l = (get().links || []).find((x) => x.code === code); if (l) { l[field || 'scans'] = (l[field || 'scans'] || 0) + 1; save(); } }
+  function setSettings(o, who) {
+    const s = get(); s.settings = Object.assign({}, settings(), o);
+    (s.audit = s.audit || []).unshift({ at: Date.now(), who: who || 'HQ', action: 'Changed settings', about: Object.keys(o).map((k) => {
+      const v = o[k];
+      if (k === 'feeRate') return 'fee ' + Math.round(v * 1000) / 10 + '%';
+      if (k === 'feePayer') return 'fee paid by ' + ({ trade: 'the trade', customer: 'the customer', split: 'both, split 50:50' })[v];
+      if (k === 'depositOver') return 'deposit on jobs over ' + money(v);
+      if (k === 'depositPct') return 'deposit ' + Math.round(v * 100) + '%';
+      if (k === 'jobExpiryDays') return 'jobs expire after ' + v + ' days';
+      if (k === 'cancelFreeHours') return 'free cancellation up to ' + v + ' hours before';
+      if (k === 'lateCancelPct') return 'late cancellation keeps ' + Math.round(v * 100) + '%';
+      if (k === 'disabledTrades') return v.length ? 'trades switched off: ' + v.map((t) => trade(t).name).join(', ') : 'all trades on';
+      if (k === 'openAreas') return v ? v.length + ' of ' + Object.keys(AREAS).length + ' areas open to customers' : 'all areas open to customers';
+      return k + ' ' + v;
+    }).join(', ') });
+    save();
+  }
+  /* Disputes: HQ decides what happens to money held on a reported booking. */
+  function resolveDispute(reportId, outcome, who, partial) {
+    const s = get(), r = s.reports.find((x) => x.id === reportId); if (!r) return;
+    const j = r.jobId && job(r.jobId);
+    if (j && j.pay && (j.pay.state === 'held' || j.pay.state === 'released')) {
+      if (outcome === 'release') { j.pay.state = 'held'; releasePay(j.id); }
+      if (outcome === 'refund') refund(j.id, who);
+      if (outcome === 'partial') { const amt = partial || Math.round(j.pay.total / 2); j.pay.state = 'released'; j.pay.releasedAt = Date.now(); j.pay.refundAmount = amt; j.pay.partial = true; j.pay.payout = Math.max(0, j.pay.payout - amt); }
+    }
+    r.status = 'resolved'; r.outcome = outcome; r.resolvedBy = who || 'HQ'; r.resolvedAt = Date.now();
+    s.audit.unshift({ at: Date.now(), who: who || 'HQ', action: 'Resolved report: ' + ({ release: 'paid the trade', refund: 'refunded the customer', partial: 'part refund', none: 'no money action' })[outcome], about: r.about });
+    save();
+  }
+  const tradesOn = () => TRADES.filter((t) => !settings().disabledTrades.includes(t.id));
+  const areaOpen = (area) => { const o = settings().openAreas; return !o || o.includes(area); };
   function shortlist(jobId, traderId, on) { const a = job(jobId).applications.find((x) => x.traderId === traderId); if (a && a.status === 'pending' || a && a.status === 'shortlisted') { a.status = on ? 'shortlisted' : 'pending'; save(); } }
   function message(jobId, traderId, from, text, extra) {
     push(jobId, traderId, Object.assign({ from, text }, extra || {}));
@@ -507,6 +623,7 @@
   function setStatus(jobId, status) {
     const j = job(jobId);
     j.status = status;
+    if (status === 'started' && j.pay && j.pay.deposit && !j.pay.depositReleased) { j.pay.depositReleased = true; log('pay', 'Deposit of ' + money(j.pay.deposit) + ' released to ' + trader(j.hiredId).name + ' as work started'); }
     if (status === 'started') { j.startedAt = Date.now(); log('start', trader(j.hiredId).name + ' started ' + j.title.toLowerCase()); if (posterSide(j)) notify(posterSide(j), trader(j.hiredId).name + ' has started work', { job: j.id }); }
     if (status === 'onway') { log('start', trader(j.hiredId).name + ' is on the way to ' + j.area); if (posterSide(j)) notify(posterSide(j), trader(j.hiredId).name + ' is on the way', { job: j.id }); }
     if (status === 'done') { j.doneAt = Date.now(); log('done', trader(j.hiredId).name + ' finished ' + j.title.toLowerCase() + ', ' + money(j.pay ? j.pay.amount : j.agreed)); if (posterSide(j)) notify(posterSide(j), trader(j.hiredId).name + ' marked the job complete. Check it over and release the payment.', { job: j.id }); }
@@ -590,6 +707,11 @@
     if (due.length) {
       s.sims = s.sims.filter((x) => x.dueAt > now);
       due.forEach((x) => {
+        if (x.kind === 'postreply') {
+          const p = (s.posts || []).find((y) => y.id === x.postId); const t = trader(x.traderId);
+          if (p && t) { const txt = { help: 'I could do that, sending you a message.', question: 'Good question. I\'d ask at the trade counter, they usually know.', recommend: 'Seconded, good to hear.', tip: 'Useful, cheers for sharing.' }[p.kind] || 'Cheers.'; p.replies.push({ authorId: t.id, text: txt, at: Date.now() }); if (p.authorId === s.me.traderId) notify('trade', t.name + ' replied to your post', { post: p.id }); changed = true; }
+          return;
+        }
         const j = job(x.jobId); if (!j) return;
         if (x.kind === 'apply' && j.status === 'open') { apply(x.jobId, x.traderId); changed = true; }
         if ((x.kind === 'crew' || x.kind === 'urgent') && j.status === 'open') {
@@ -605,7 +727,7 @@
           if (posterSide(j)) notify(posterSide(j), t.name + (x.kind === 'crew' ? ' accepted. Booked for ' + dayLabel(j.scheduledFor).toLowerCase() + '.' : ' accepted and is on the way'), { job: j.id });
           changed = true;
         }
-        if (x.kind === 'payout' && j.pay && j.pay.state === 'released') { j.pay.state = 'paid'; j.pay.paidAt = Date.now(); changed = true; }
+        if (x.kind === 'payout' && j && j.pay && j.pay.state === 'released') { j.pay.state = 'paid'; j.pay.paidAt = Date.now(); changed = true; }
         if (x.kind === 'reply') {
           const reply = REPLIES.find(([re]) => re.test(x.text))[1];
           push(x.jobId, x.traderId, { from: 't', text: reply });
@@ -616,6 +738,11 @@
       if (changed) save();
     }
     let flip = false;
+    const st = settings();
+    s.jobs.forEach((j) => {
+      if (j.status === 'open' && now - j.postedAt > st.jobExpiryDays * DAY) { j.status = 'expired'; flip = true; if (posterSide(j)) notify(posterSide(j), j.title + ' expired with no booking. You can repost it in one tap.', { job: j.id }); }
+      if (['hired', 'onway'].includes(j.status) && !j.reminded && j.scheduledFor && j.scheduledFor - now < 2 * HOUR && j.scheduledFor > now) { j.reminded = true; flip = true; if (posterSide(j)) notify(posterSide(j), 'Reminder: ' + trader(j.hiredId).name + ' is due at ' + clock(j.scheduledFor) + '.', { job: j.id }); if (j.hiredId === s.me.traderId) notify('trade', 'Reminder: ' + j.title + ' at ' + clock(j.scheduledFor) + ', ' + j.area + '.', { job: j.id }); }
+    });
     s.traders.forEach((t) => {
       const a = t.avail; if (!a) return;
       if (a.mode === 'now' && a.until && a.until <= now) { t.avail = { mode: 'off' }; t.online = false; flip = true; if (t.id === s.me.traderId) notify('trade', 'Your availability ended at ' + clock(a.until) + '. You\'re hidden from the map until you switch back on.'); }
@@ -626,11 +753,13 @@
   setInterval(tick, 1000);
 
   global.TH = {
-    KEY, CENTRE, LEAD_PRICE: 35, FEE_RATE, CELL, TRADES, BUDGETS, WHEN, DURATIONS, AREAS, MIN, HOUR, DAY,
+    KEY, CENTRE, LEAD_PRICE: 35, CELL, TRADES, BUDGETS, WHEN, DURATIONS, AREAS, MIN, HOUR, DAY,
     get, save, on, reset, tick,
     trade, trader, customer, job, thread,
     postJob, apply, hire, suggest, posterSide, setFreeTomorrow, rateCustomer, addToCrew, invite, bookCrew, urgent, shortlist, message, acceptQuote, setStatus, review, setOnline, verify, readNotes, resolveReport,
+    settings, fees, setSettings, cancelBooking, respondReview, hideReview, repost, toggleSaved, addAddress, addGallery, joinAsTrade, addPost, replyPost, likePost, hidePost, postToJob, addLink, trackLink, resolveDispute, tradesOn, areaOpen,
     bookingTotal, releasePay, refund, requestChange, approveChange, setAvailability, setPrefs, publicPos, snap, removeFromCrew, refer, report, availLabel, daysOf, atDay,
     miles, milesLabel, money, priceLabel, ago, clock, dayLabel, initials,
   };
+  Object.defineProperty(global.TH, 'FEE_RATE', { get: () => settings().feeRate });
 })(window);

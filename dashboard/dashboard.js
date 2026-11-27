@@ -8,20 +8,23 @@
   const S = () => TH.get();
 
   const VIEWS = [
-    { id: 'overview', label: 'Overview', icon: 'chart', lede: 'The marketplace right now, across the launch area.' },
+    { id: 'overview', label: 'Overview', icon: 'home', lede: 'The marketplace right now, across the launch area.' },
     { id: 'verification', label: 'Verification', icon: 'shield', lede: 'Every trade passes ID, insurance and accreditation checks before they appear on the map.' },
     { id: 'jobs', label: 'Jobs', icon: 'briefcase', lede: 'Every job posted, who applied, who was hired and what was said.' },
     { id: 'payments', label: 'Payments', icon: 'pound', lede: 'Every booking paid through the app, what is held until sign-off and the ON SITE fee on each one.' },
+    { id: 'metrics', label: 'Metrics', icon: 'chart', lede: 'Marketplace health: how many requests get answered, booked and finished, and where bookings fall through.' },
     { id: 'trades', label: 'Trades', icon: 'hammer', lede: 'The verified trades on ON SITE and the ones waiting to join.' },
+    { id: 'community', label: 'Community', icon: 'chat', lede: 'What trades post to each other, and the reviews customers leave.' },
     { id: 'reports', label: 'Reports', icon: 'flag', lede: 'Trust and safety reports from customers and trades.' },
     { id: 'areas', label: 'Areas', icon: 'map', lede: 'Where jobs are coming from and where more trades are needed.' },
     { id: 'grow', label: 'Grow', icon: 'send', lede: 'Filling the map with verified trades early, so every job gets answered from day one.' },
+    { id: 'settings', label: 'Settings', icon: 'settings', lede: 'Fees, deposits, cancellations, and which trades and areas are open.' },
   ];
   const STATUS = {
     open: ['Open', 'hi'], hired: ['Hired', 'lt'], onway: ['On the way', 'lt'], started: ['In progress', 'lt'],
-    done: ['Complete', 'off'], cancelled: ['Cancelled', 'off'],
+    done: ['Complete', 'off'], cancelled: ['Cancelled', 'off'], expired: ['Expired', 'off'],
   };
-  const FEED_ICON = { post: 'briefcase', apply: 'send', hire: 'check', review: 'star', signup: 'user', verify: 'shield', online: 'locate', start: 'van', done: 'check', pay: 'pound', change: 'plus', refer: 'send', report: 'flag' };
+  const FEED_ICON = { post: 'briefcase', apply: 'send', hire: 'check', review: 'star', signup: 'user', verify: 'shield', online: 'locate', start: 'van', done: 'check', pay: 'pound', change: 'plus', refer: 'send', report: 'flag', cancel: 'close', community: 'chat' };
 
   let view = 'overview';
   let map = null, markerLayer = null;
@@ -53,12 +56,23 @@
   const tickTag = (t) => t.tick ? `<span class="tick ${t.tick === 'qualified' ? 'q' : 'x'}">${I('check', 13)}${t.tick === 'qualified' ? 'Qualified' : 'Experience'}</span>` : '';
   const gbp = (n) => { n = Math.round((n || 0) * 100) / 100; return '£' + n.toLocaleString('en-GB', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); };
   const shortDate = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  /* money on a booking: total is what the customer was charged, fee is ON SITE revenue, payout goes to the trade */
+  const payTotal = (p) => p.total != null ? p.total : p.amount;
+  const refundedOf = (p) => p.state === 'refunded' ? (p.refundAmount != null ? p.refundAmount : payTotal(p)) : p.partial ? (p.refundAmount || 0) : 0;
+  const netPaid = (p) => Math.max(0, payTotal(p) - refundedOf(p));
+  const feeOf = (p) => p.state === 'refunded' ? 0 : (p.fee || 0);
+  const feeRateOf = (p) => p.amount ? Math.round(p.fee / p.amount * 1000) / 10 : 0;
+  // the trade on a booking, even after a trade cancellation cleared hiredId
+  const payTrader = (j) => j.hiredId ? TH.trader(j.hiredId) : ((a) => a && TH.trader(a.traderId))(j.applications.find((a) => a.status === 'withdrawn'));
+  const pctTxt = (a, b) => b ? Math.round(a / b * 100) + '%' : 'n/a';
+  const lowerAgo = (t) => TH.ago(t).replace(/^(Just now|Yesterday)$/, (m) => m.toLowerCase());
   function payStats() {
     const pays = S().jobs.filter((j) => j.pay);
-    const sum = (a, k) => a.reduce((x, j) => x + (j.pay[k] || 0), 0);
+    const sum = (a, f) => a.reduce((x, j) => x + (f(j.pay) || 0), 0);
     const live = pays.filter((j) => j.pay.state !== 'refunded'), held = pays.filter((j) => j.pay.state === 'held');
-    const out = pays.filter((j) => j.pay.state === 'released' || j.pay.state === 'paid'), refunds = pays.filter((j) => j.pay.state === 'refunded');
-    return { pays, live, held, out, refunds, gross: sum(live, 'amount'), fees: sum(live, 'fee'), heldAmt: sum(held, 'amount'), outAmt: sum(out, 'payout'), refundAmt: sum(refunds, 'amount') };
+    const out = pays.filter((j) => j.pay.state === 'released' || j.pay.state === 'paid'), refunds = pays.filter((j) => j.pay.state === 'refunded' || j.pay.partial);
+    const kept = sum(pays, (p) => p.state === 'refunded' ? p.kept : 0);
+    return { pays, live, held, out, refunds, kept, gross: sum(pays, netPaid), fees: sum(pays, feeOf), heldAmt: sum(held, (p) => payTotal(p) - (p.depositReleased ? p.deposit || 0 : 0)), outAmt: sum(out, (p) => p.payout) + kept, refundAmt: sum(refunds, refundedOf) };
   }
   function kpiHTML(list, prefix) {
     return list.map(([id, l, v, d]) => {
@@ -270,7 +284,7 @@
     const opt = (v, l, cur) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`;
     return `<div class="toolbar">
         <label class="search">${I('search', 16)}<input class="field" id="jq" placeholder="Search jobs, customers or references" value="${esc(jobFilter.q)}"></label>
-        <select class="field" id="js">${[['all', 'All statuses'], ['open', 'Open'], ['hired', 'Hired'], ['onway', 'On the way'], ['started', 'In progress'], ['done', 'Complete']].map(([v, l]) => opt(v, l, jobFilter.status)).join('')}</select>
+        <select class="field" id="js">${[['all', 'All statuses'], ['open', 'Open'], ['hired', 'Hired'], ['onway', 'On the way'], ['started', 'In progress'], ['done', 'Complete'], ['cancelled', 'Cancelled'], ['expired', 'Expired']].map(([v, l]) => opt(v, l, jobFilter.status)).join('')}</select>
         <select class="field" id="jt">${opt('all', 'All trades', jobFilter.trade)}${trades.map((t) => opt(t.id, t.name, jobFilter.trade)).join('')}</select>
         <select class="field" id="ja">${opt('all', 'All areas', jobFilter.area)}${areas.map((a) => opt(a, a, jobFilter.area)).join('')}</select>
         <select class="field" id="jk">${opt('all', 'Posted by anyone', jobFilter.kind)}${KINDS.map((k) => opt(k, k === 'Trade' ? 'Trades hiring trades' : k + 's', jobFilter.kind)).join('')}</select>
@@ -305,48 +319,54 @@
   }
 
   /* ---------- payments ---------- */
-  const PAY_STATE = { held: ['Held', 'hi'], released: ['Released', 'lt'], paid: ['Paid out', 'ok'], refunded: ['Refunded', 'off'] };
-  const payState = (k) => { const s = PAY_STATE[k] || [k, 'off']; return `<span class="state ${s[1]}">${s[0]}</span>`; };
+  const PAY_STATE = { held: ['Held', 'hi'], released: ['Released', 'lt'], paid: ['Paid out', 'ok'], refunded: ['Refunded', 'off'], partial: ['Part refund', 'lt'], cancelled: ['Cancelled', 'off'] };
+  const payKey = (j) => j.pay.partial && j.pay.state !== 'refunded' ? 'partial' : j.pay.state === 'refunded' && j.cancel ? 'cancelled' : j.pay.state;
+  const payState = (j) => { const s = PAY_STATE[payKey(j)] || [j.pay.state, 'off']; return `<span class="state ${s[1]}">${s[0]}</span>`; };
   const payFilter = { q: '', state: 'all' };
+  const payerTxt = () => ({ trade: 'paid by the trade', customer: 'paid by the customer', split: 'split 50:50' })[TH.settings().feePayer] || '';
   function paymentsHTML() {
     const opt = (v, l, cur) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`;
     return `<div class="kpis k5" id="paykpis"></div>
-      <p class="note paynote">Fee rate ${Math.round(TH.FEE_RATE * 100)}% is a placeholder until the founders agree pricing. Customer money held for trades is not ON SITE revenue; only the fee is.</p>
+      <p class="note paynote">Fee rate ${+(TH.FEE_RATE * 100).toFixed(1)}% is a placeholder until the founders agree pricing. Customer money held for trades is not ON SITE revenue; only the fee is.</p>
       <div class="toolbar">
         <label class="search">${I('search', 16)}<input class="field" id="pq" placeholder="Search references, jobs, customers or trades" value="${esc(payFilter.q)}"></label>
-        <select class="field" id="ps">${[['all', 'All payments'], ['held', 'Held'], ['released', 'Released'], ['paid', 'Paid out'], ['refunded', 'Refunded']].map(([v, l]) => opt(v, l, payFilter.state)).join('')}</select>
+        <select class="field" id="ps">${[['all', 'All payments'], ['held', 'Held'], ['released', 'Released'], ['paid', 'Paid out'], ['partial', 'Part refund'], ['refunded', 'Refunded'], ['cancelled', 'Cancelled']].map(([v, l]) => opt(v, l, payFilter.state)).join('')}</select>
         <span class="count" id="pcount"></span></div>
-      <div class="tablewrap"><table><thead><tr><th>Ref</th><th>Job</th><th>Customer</th><th>Trade</th><th class="r">Booking</th><th class="r">Fee</th><th class="r">Trade payout</th><th class="gap-l">State</th><th>Date</th></tr></thead><tbody id="pbody"></tbody></table></div>
-      <div class="sec-head" style="margin-top:44px"><div><h2 class="h2">Audit log</h2><div class="sub">Refunds and verification decisions made at HQ, newest first</div></div><span class="sub" id="auditcount"></span></div>
+      <div class="tablewrap"><table><thead><tr><th>Ref</th><th>Job</th><th>Customer</th><th>Trade</th><th class="r">Customer paid</th><th class="r">Fee</th><th class="r">Trade payout</th><th class="gap-l">State</th><th>Date</th></tr></thead><tbody id="pbody"></tbody></table></div>
+      <div class="sec-head" style="margin-top:44px"><div><h2 class="h2">Audit log</h2><div class="sub">Refunds, disputes, settings and moderation decisions made at HQ, newest first</div></div><span class="sub" id="auditcount"></span></div>
       <div id="audit"></div>`;
   }
   function renderPayKpis() {
     const p = payStats();
     $('#paykpis').innerHTML = kpiHTML([
-      ['gross', 'Work paid through ON SITE', gbp(p.gross), `${p.live.length} ${p.live.length === 1 ? 'booking' : 'bookings'}, refunds left out`],
-      ['fees', 'ON SITE fees', gbp(p.fees), `${Math.round(TH.FEE_RATE * 100)}% of each booking`],
+      ['gross', 'Work paid through ON SITE', gbp(p.gross), `${p.live.length} ${p.live.length === 1 ? 'booking' : 'bookings'}, net of refunds`],
+      ['fees', 'ON SITE fees', gbp(p.fees), `${+(TH.FEE_RATE * 100).toFixed(1)}% now, ${payerTxt()}`],
       ['held', 'Held now', gbp(p.heldAmt), p.held.length ? `${p.held.length} waiting for sign-off` : 'Nothing held'],
-      ['out', 'Paid out to trades', gbp(p.outAmt), `${p.out.length} released or paid`],
+      ['out', 'Paid out to trades', gbp(p.outAmt), `${p.out.length} released or paid${p.kept ? ', ' + gbp(p.kept) + ' late-cancel' : ''}`],
       ['refunds', 'Refunds', p.refunds.length, p.refunds.length ? gbp(p.refundAmt) + ' returned' : 'None so far'],
     ], 'p-');
   }
   function renderPayRows() {
     const f = payFilter, q = f.q.trim().toLowerCase();
-    const rows = payStats().pays.filter((j) => (f.state === 'all' || j.pay.state === f.state) &&
-      (!q || [j.ref, j.title, TH.customer(j.customerId).name, j.hiredId ? TH.trader(j.hiredId).name : '', j.hiredId ? TH.trader(j.hiredId).business : ''].join(' ').toLowerCase().includes(q)))
+    const rows = payStats().pays.filter((j) => { const h = payTrader(j); return (f.state === 'all' || payKey(j) === f.state) &&
+      (!q || [j.ref, j.title, TH.customer(j.customerId).name, h ? h.name : '', h ? h.business : ''].join(' ').toLowerCase().includes(q)); })
       .sort((a, b) => b.pay.heldAt - a.pay.heldAt);
     $('#pbody').innerHTML = rows.length ? rows.map((j) => {
-      const c = TH.customer(j.customerId), h = j.hiredId && TH.trader(j.hiredId), p = j.pay, ex = (j.extras || []).reduce((a, x) => a + x.amount, 0);
-      return `<tr data-pay="${j.id}" class="${p.state === 'refunded' ? 'refunded' : ''}"><td class="num muted">${j.ref}</td><td><div class="t1">${esc(j.title)}</div><div class="t2">${esc(TH.trade(j.trade).name)}${ex ? `, ${gbp(ex)} extra work` : ''}</div></td>
+      const c = TH.customer(j.customerId), h = payTrader(j), p = j.pay, ex = (j.extras || []).reduce((a, x) => a + x.amount, 0), back = refundedOf(p);
+      const notes = [TH.trade(j.trade).name, ex ? gbp(ex) + ' extra work' : '', p.deposit ? gbp(p.deposit) + ' deposit' : '', j.cancel ? 'cancelled by ' + (j.cancel.by === 'customer' ? 'customer' : 'trade') + (j.cancel.late ? ', late' : '') : ''].filter(Boolean).join(', ');
+      const struck = p.state === 'refunded' && !p.kept;
+      return `<tr data-pay="${j.id}" class="${struck ? 'refunded' : ''}"><td class="num muted nowrap">${j.ref}</td><td><div class="t1">${esc(j.title)}</div><div class="t2">${esc(notes)}</div></td>
         <td>${esc(c.name)}<div class="t2">${esc(c.kind)}</div></td><td>${h ? `${esc(h.name)}<div class="t2">${esc(h.business)}</div>` : '<span class="muted">Not set</span>'}</td>
-        <td class="r num">${gbp(p.amount)}</td><td class="r num">${gbp(p.fee)}</td><td class="r num">${gbp(p.payout)}</td><td class="gap-l">${payState(p.state)}</td><td class="num">${shortDate(p.heldAt)}<div class="t2">${lastPayStep(p)}</div></td></tr>`;
+        <td class="r num">${gbp(payTotal(p))}${back && !struck ? `<div class="t2">${gbp(back)} back</div>` : ''}</td><td class="r num">${p.state === 'refunded' && p.kept ? '<span class="muted">£0</span>' : gbp(p.fee)}</td>
+        <td class="r num">${p.state === 'refunded' && p.kept ? `${gbp(p.kept)}<div class="t2">kept</div>` : gbp(p.payout)}</td><td class="gap-l">${payState(j)}</td><td class="num nowrap">${shortDate(p.heldAt)}<div class="t2">${lastPayStep(j)}</div></td></tr>`;
     }).join('') : `<tr><td colspan="9" class="empty">No payments match those filters.</td></tr>`;
     $('#pcount').textContent = rows.length + (rows.length === 1 ? ' payment' : ' payments');
     $$('#pbody tr[data-pay]').forEach((tr) => tr.onclick = () => openDrawer('pay', tr.dataset.pay));
   }
-  function lastPayStep(p) {
-    const [l, at] = p.state === 'refunded' ? ['Refunded', p.refundedAt] : p.state === 'paid' ? ['Paid out', p.paidAt || p.releasedAt] : p.state === 'released' ? ['Released', p.releasedAt] : ['Paid', p.heldAt];
-    const a = TH.ago(at); return l + ' ' + (/^(Just now|Yesterday)$/.test(a) ? a.toLowerCase() : a);
+  function lastPayStep(j) {
+    const p = j.pay, k = payKey(j);
+    const [l, at] = k === 'cancelled' ? ['Cancelled', j.cancel.at] : k === 'refunded' ? ['Refunded', p.refundedAt] : k === 'partial' ? ['Part refund', p.releasedAt] : k === 'paid' ? ['Paid out', p.paidAt || p.releasedAt] : k === 'released' ? ['Released', p.releasedAt] : ['Paid', p.heldAt];
+    return l + ' ' + lowerAgo(at);
   }
   function renderAudit() {
     const a = S().audit || [];
@@ -362,17 +382,22 @@
     renderPayments();
   }
   function payTimeline(j) {
-    const p = j.pay, c = TH.customer(j.customerId), h = j.hiredId && TH.trader(j.hiredId), who = h ? h.name : 'the trade';
-    const done = [['Paid and held', p.heldAt, `${c.name} paid with ${p.method}. Held by ON SITE until the work is signed off.`, 'check']];
+    const p = j.pay, c = TH.customer(j.customerId), h = payTrader(j), who = h ? h.name : 'the trade', total = payTotal(p), back = refundedOf(p);
+    const done = [p.deposit
+      ? ['Deposit paid and held', p.heldAt, `${c.name} paid a ${gbp(p.deposit)} deposit with ${p.method}. The balance of ${gbp(total - p.deposit)} is due when the work is signed off.`, 'check']
+      : ['Paid and held', p.heldAt, `${c.name} paid ${gbp(total)} with ${p.method}. Held by ON SITE until the work is signed off.`, 'check']];
     (j.extras || []).forEach((x) => done.push(['Extra work approved', x.at, `${gbp(x.amount)} added: ${x.text}`, 'plus']));
-    if (p.releasedAt) done.push(['Released', p.releasedAt, `Signed off. ${gbp(p.payout)} on its way to ${who}, ${gbp(p.fee)} ON SITE fee.`, 'check']);
+    if (p.deposit && p.depositReleased) done.push(['Deposit released', j.startedAt || p.heldAt, `${gbp(p.deposit)} released to ${who} when work started.`, 'check']);
+    if (j.cancel) done.push(['Cancelled', j.cancel.at, `${j.cancel.by === 'customer' ? c.name : who} cancelled${j.cancel.late ? ' late, inside the free cancellation window' : ''}.${j.cancel.reason ? ' Reason: ' + j.cancel.reason : ''}`, 'close']);
+    if (p.partial) done.push(['Part refund', p.releasedAt, `${gbp(back)} returned to ${c.name}. ${gbp(p.payout)} on its way to ${who}.`, 'refresh']);
+    else if (p.releasedAt) done.push(['Released', p.releasedAt, `Signed off. ${gbp(p.payout)} on its way to ${who}, ${gbp(p.fee)} ON SITE fee.`, 'check']);
     if (p.state === 'paid') done.push(['Paid out', p.paidAt || p.releasedAt, `${gbp(p.payout)} paid into ${h ? h.business : 'the trade'}'s bank account.`, 'check']);
-    if (p.state === 'refunded') done.push(['Refunded', p.refundedAt, `${gbp(p.amount)} returned to ${c.name}. ${who} is not paid for this booking and no fee is taken.`, 'refresh']);
+    if (p.state === 'refunded') done.push(['Refunded', p.refundedAt, `${gbp(back)} returned to ${c.name}.${p.kept ? ` ${who} keeps ${gbp(p.kept)} for the late cancellation.` : ` ${who} is not paid for this booking and no fee is taken.`}`, 'refresh']);
     done.sort((a, b) => a[1] - b[1]);
     const pend = [];
     if (p.state === 'held') pend.push(['Released', 'Waiting for the customer to sign the work off']);
     if (p.state === 'held' || p.state === 'released') pend.push(['Paid out', p.state === 'released' ? 'Payout on its way to ' + who : 'After sign-off']);
-    return `<div class="tl">${done.map(([t, at, d, ic]) => `<div class="${ic === 'refresh' ? 'rf' : ''}">${I(ic, 16)}<div><div>${t}</div><div class="sub">${esc(d)}</div></div><time>${TH.dayLabel(at)}, ${TH.clock(at)}</time></div>`).join('')}
+    return `<div class="tl">${done.map(([t, at, d, ic]) => `<div class="${ic === 'refresh' || ic === 'close' ? 'rf' : ''}">${I(ic, 16)}<div><div>${t}</div><div class="sub">${esc(d)}</div></div><time>${TH.dayLabel(at)}, ${TH.clock(at)}</time></div>`).join('')}
       ${pend.map(([t, d]) => `<div class="pend">${I('clock', 16)}<div><div>${t}</div><div class="sub">${esc(d)}</div></div><time></time></div>`).join('')}</div>`;
   }
 
@@ -409,13 +434,22 @@
   /* ---------- verification ---------- */
   function hashNum(s) { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
   function docChecks(t, d) {
-    if (d.type === 'Photo ID') return [['Face match against selfie passed', 1], ['Name matches the account', 1], ['Address confirmed by credit file', t.id !== 't23']];
-    if (d.type === 'Public liability insurance') return [['Cover of £2m or more', 1], ['Policy in date', 1], ['Business name matches the policy', t.id !== 't24']];
-    return [['Register entry found and active', 1], ['Supervisor name matches the account', t.id !== 't25'], ['Scope covers domestic work', 1]];
+    if (d.status === 'missing') return [['Not uploaded yet', 0]];
+    const fresh = !!t.joinedAt && d.status === 'waiting'; // signed up in the app, automatic checks still running
+    if (d.type === 'Photo ID') return fresh ? [['Face match against selfie', 0], ['Name matches the account', 1], ['Address confirmed by credit file', 0]]
+      : [['Face match against selfie passed', 1], ['Name matches the account', 1], ['Address confirmed by credit file', t.id !== 't23']];
+    if (d.type === 'Public liability insurance') return fresh ? [['Cover of £2m or more', /2\s?m|2,000,000/i.test(d.detail)], ['Policy in date', 0], ['Business name matches the policy', 0]]
+      : [['Cover of £2m or more', 1], ['Policy in date', 1], ['Business name matches the policy', t.id !== 't24']];
+    if (d.type === 'Companies House') return [['Company found on the register', 1], ['Company is active', 1], ['Director matches the account', fresh ? 0 : 1]];
+    return fresh ? [['Register entry found', 0], ['Name matches the account', 0], ['Scope covers domestic work', 0]]
+      : [['Register entry found and active', 1], ['Supervisor name matches the account', t.id !== 't25'], ['Scope covers domestic work', 1]];
   }
+  const docOk = (t, d) => d.status !== 'missing' && docChecks(t, d).every((c) => c[1]);
+  const missingDocs = (t) => t.docs.filter((d) => d.status === 'missing');
   function docPreview(t, d) {
-    const [first, ...rest] = t.name.split(' '), last = rest.join(' ');
+    const [first, ...rest] = t.name.split(' '), last = rest.join(' ') || first;
     const n = hashNum(t.id + d.type);
+    if (d.status === 'missing') return `<div class="nodoc">${I('flag', 26)}<h4>${esc(d.type)} not uploaded</h4><p>${esc(t.name)} skipped this step when signing up${d.detail && d.detail !== 'Not provided' ? ` and wrote "${esc(d.detail)}"` : ''}. They cannot go live until it is uploaded and checked.</p>${t.email ? `<p class="sub">Ask for it at ${esc(t.email)}</p>` : ''}</div>`;
     if (d.type === 'Photo ID') return `<div class="idcard"><div class="top-row"><span>Driving licence</span><span>UK</span></div>
         <div class="idgrid"><div class="face">${esc(TH.initials(t.name))}</div>
         <div class="rows"><div><b>1.</b>${esc(last.toUpperCase())}</div><div><b>2.</b>${esc(first.toUpperCase())}</div>
@@ -424,32 +458,43 @@
         <div><b>8.</b><span class="blur">${10 + n % 80} Park Road, ${esc(t.area)}</span></div></div></div>
         <div class="sig">${esc(first[0] + '. ' + last)}</div></div>`;
     if (d.type === 'Public liability insurance') {
-      const month = (d.detail.match(/renews (\w+) (\d{4})/) || [0, 'March', '2027']);
+      const month = (String(d.detail).match(/renews (\w+) (\d{4})/) || [0, 'March', '2027']);
       return `<div class="cert"><h4>Certificate of public liability insurance</h4><div class="small">Issued to the policy holder named below</div><hr>
         <dl><dt>Policy holder</dt><dd>${esc(t.business)}</dd><dt>Trading as</dt><dd>${esc(t.name)}</dd><dt>Business activity</dt><dd>${esc(TH.trade(t.trade).name)}</dd>
-        <dt>Limit of indemnity</dt><dd>£2,000,000 any one event</dd><dt>Period of cover</dt><dd>To 1 ${esc(month[1])} ${esc(month[2])}</dd><dt>Policy number</dt><dd class="num">PL-${String(n).slice(0, 4)}-${String(n).slice(4, 8)}</dd></dl>
+        <dt>Limit of indemnity</dt><dd>${/2\s?m|2,000,000/i.test(d.detail) || !t.joinedAt ? '£2,000,000 any one event' : esc(d.detail)}</dd><dt>Period of cover</dt><dd>To 1 ${esc(month[1])} ${esc(month[2])}</dd><dt>Policy number</dt><dd class="num">PL-${String(n).slice(0, 4)}-${String(n).slice(4, 8)}</dd></dl>
         <div class="stamp"><span class="small">Authorised signatory</span><i>R. Hallam</i></div></div>`;
     }
-    return `<div class="cert"><h4>${esc(t.accred || 'Trade accreditation')}</h4><div class="small">Register entry, checked against the public register</div><hr>
+    if (d.type === 'Companies House') {
+      const no = (String(d.detail).match(/\d{6,8}/) || [String(n).slice(0, 8)])[0];
+      return `<div class="cert"><h4>Companies House record</h4><div class="small">Looked up from the public register</div><hr>
+        <dl><dt>Company name</dt><dd>${esc(t.business.toUpperCase())}</dd><dt>Company number</dt><dd class="num">${esc(no)}</dd><dt>Status</dt><dd>Active</dd>
+        <dt>Company type</dt><dd>Private limited company</dd><dt>Registered office</dt><dd>${esc(t.area)}, Surrey</dd><dt>Director</dt><dd>${esc(t.name.toUpperCase())}</dd></dl>
+        <div class="stamp"><span class="small">Checked ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span><i>Register</i></div></div>`;
+    }
+    return `<div class="cert"><h4>${esc(t.accred || d.detail || 'Trade accreditation')}</h4><div class="small">Register entry, checked against the public register</div><hr>
       <dl><dt>Registered business</dt><dd>${esc(t.business)}</dd><dt>Qualified person</dt><dd>${esc(t.name)}</dd><dt>Scope</dt><dd>${esc(TH.trade(t.trade).name)}, domestic</dd>
-      <dt>Registration</dt><dd class="num">${String(n).slice(0, 6)}</dd><dt>Status</dt><dd>Active</dd></dl>
+      <dt>Registration</dt><dd class="num">${String(n).slice(0, 6)}</dd><dt>Status</dt><dd>${t.joinedAt ? 'Waiting for the register check' : 'Active'}</dd></dl>
       <div class="stamp"><span class="small">Checked ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span><i>Register</i></div></div>`;
   }
+  const docIcon = (d) => d.type === 'Photo ID' ? 'user' : d.type === 'Public liability insurance' ? 'shield' : d.type === 'Companies House' ? 'briefcase' : 'doc';
   function verificationHTML() {
     const pend = S().traders.filter((t) => t.status === 'pending').sort(byOldest);
     if (!pend.length) return `<div class="done-state">${I('shield', 34)}<h2 class="h2" style="font-size:20px">Queue clear</h2><p class="muted" style="max-width:420px;margin:8px auto 18px">Every trade on the map has passed ID, insurance and accreditation checks.</p><a class="btn" href="#overview">Back to overview</a></div>`;
     if (!verifySel || !pend.some((t) => t.id === verifySel)) { verifySel = pend[0].id; verifyDoc = 0; }
     const t = TH.trader(verifySel), d = t.docs[verifyDoc] || t.docs[0];
-    const checks = docChecks(t, d);
+    const checks = docChecks(t, d), miss = missingDocs(t);
+    const joinedTxt = t.joinedAt ? 'signed up in the app ' + lowerAgo(t.joinedAt) : 'joined ' + String(t.since).toLowerCase();
     return `<div class="vgrid">
       <div><div class="sec-head"><h2 class="h2">Queue</h2><span class="sub">${pend.length} waiting</span></div>
-        <div class="queue">${pend.map((p) => `<button data-v="${p.id}" class="${p.id === verifySel ? 'on' : ''}">${av(p)}<div><div class="q1">${esc(p.name)}</div><div class="q2">${esc(TH.trade(p.trade).name)}, ${esc(p.area)}</div></div><span class="when">${esc(p.since)}</span></button>`).join('')}</div></div>
+        <div class="queue">${pend.map((p) => { const m = missingDocs(p).length; return `<button data-v="${p.id}" class="${p.id === verifySel ? 'on' : ''}">${av(p)}<div><div class="q1">${esc(p.name)}</div><div class="q2">${esc(TH.trade(p.trade).name)}, ${esc(p.area)}${m ? `<span class="miss"> ${m} missing</span>` : ''}</div></div><span class="when">${p.joinedAt ? esc(TH.ago(p.joinedAt)) : esc(p.since)}</span></button>`; }).join('')}</div></div>
       <div>
-        <div class="vhead">${av(t, 'lg')}<div><h2>${esc(t.name)}</h2><div class="sub">${esc(t.business)}, ${esc(TH.trade(t.trade).name)} in ${esc(t.area)}. ${t.years} years in the trade, joined ${esc(t.since.toLowerCase())}.</div></div>
-          <div class="acts"><button class="btn ghost-bad" id="vreject">Reject</button><button class="btn primary" id="vapprove">${I('check', 16)}Approve and go live</button></div></div>
+        <div class="vhead">${av(t, 'lg')}<div><h2>${esc(t.name)}</h2><div class="sub">${esc(t.business)}, ${esc(TH.trade(t.trade).name)} in ${esc(t.area)}. ${t.years} ${t.years === 1 ? 'year' : 'years'} in the trade, ${esc(joinedTxt)}.</div>
+            <div class="vmeta">${tickTag(t)}${t.tick ? `<span>${t.tick === 'qualified' ? 'Qualified route' : 'Experience route'}</span>` : ''}${t.business_type ? `<span>${esc(t.business_type)}</span>` : ''}${t.email ? `<span>${esc(t.email)}</span>` : ''}</div></div>
+          <div class="acts"><button class="btn ghost-bad" id="vreject">Reject</button><button class="btn primary" id="vapprove" ${miss.length ? 'disabled' : ''}>${I('check', 16)}Approve and go live</button></div></div>
+        ${miss.length ? `<div class="vwarn">${I('flag', 16)}<span>${miss.map((x) => esc(x.type)).join(' and ')} ${miss.length === 1 ? 'is' : 'are'} missing. ${esc(t.name.split(' ')[0])} cannot be approved until ${miss.length === 1 ? 'it is' : 'they are'} uploaded and checked.</span></div>` : ''}
         <div class="vbody">
-          <div><div class="docs">${t.docs.map((x, i) => `<button data-d="${i}" class="${i === verifyDoc ? 'on' : ''}">${I(i === 0 ? 'user' : i === 1 ? 'shield' : 'doc', 17)}<span>${esc(x.type)}</span><span class="dst">${docChecks(t, x).every((c) => c[1]) ? 'Checked' : 'Needs a look'}</span></button>`).join('')}</div>
-            <div class="checks">${checks.map(([c, ok]) => `<div class="${ok ? '' : 'pend'}">${I(ok ? 'check' : 'clock', 16)}<span>${esc(c)}${ok ? '' : '<br><span class="muted">Needs a manual look</span>'}</span></div>`).join('')}</div></div>
+          <div><div class="docs">${t.docs.map((x, i) => `<button data-d="${i}" class="${i === verifyDoc ? 'on' : ''} ${x.status === 'missing' ? 'missing' : ''}">${I(docIcon(x), 17)}<span>${esc(x.type)}</span><span class="dst">${x.status === 'missing' ? 'Missing' : docOk(t, x) ? 'Checked' : 'Needs a look'}</span></button>`).join('')}</div>
+            <div class="checks">${checks.map(([c, ok]) => `<div class="${ok ? '' : 'pend'}">${I(ok ? 'check' : d.status === 'missing' ? 'flag' : 'clock', 16)}<span>${esc(c)}${ok || d.status === 'missing' ? '' : '<br><span class="muted">Needs a manual look</span>'}</span></div>`).join('')}</div></div>
           <div class="docstage">${docPreview(t, d)}</div>
         </div>
       </div></div>`;
@@ -458,7 +503,7 @@
     $$('[data-v]').forEach((b) => b.onclick = () => { verifySel = b.dataset.v; verifyDoc = 0; renderView(); });
     $$('[data-d]').forEach((b) => b.onclick = () => { verifyDoc = +b.dataset.d; renderView(); });
     const ap = $('#vapprove'), rj = $('#vreject');
-    if (ap) ap.onclick = () => { const t = TH.trader(verifySel); TH.verify(t.id, true); toast(`${t.name} is verified and live on the map`); };
+    if (ap) ap.onclick = () => { const t = TH.trader(verifySel); if (missingDocs(t).length) return; TH.verify(t.id, true); toast(`${t.name} is verified and live on the map`); };
     if (rj) rj.onclick = () => { const t = TH.trader(verifySel); TH.verify(t.id, false); toast(`${t.name} was rejected and their documents returned`); };
   }
 
@@ -468,21 +513,66 @@
     { id: 'p2', at: Date.now() - 11 * TH.DAY, about: 'Message thread on a fencing job', text: 'Customer shared a phone number before hiring. Reminder sent about keeping quotes in the app so both sides are covered.', status: 'resolved' },
     { id: 'p3', at: Date.now() - 17 * TH.DAY, about: 'Review on a decorating job', text: 'Review mentioned the customer by full name. Edited with their agreement and left live.', status: 'resolved' },
   ];
+  const OUTCOME = { release: 'Paid the trade', refund: 'Refunded the customer', partial: 'Part refund', none: 'No money action' };
+  let repAct = null; // { id, outcome, amount } while a dispute decision is waiting for confirmation
+  const reportJob = (r) => { const ref = (String(r.about).match(/TH-\d+/) || [])[0]; return (r.jobId && TH.job(r.jobId)) || (ref && S().jobs.find((x) => x.ref === ref)) || null; };
+  const atStake = (r, j) => r.status === 'open' && r.jobId && j && j.pay && (j.pay.state === 'held' || j.pay.state === 'released') && !j.pay.partial;
+  function disputeHTML(r, j) {
+    const p = j.pay, c = TH.customer(j.customerId), h = payTrader(j), tn = h ? h.name : 'the trade', total = payTotal(p);
+    const a = repAct && repAct.id === r.id ? repAct : null;
+    const head = `<div class="stake"><span class="sub">At stake</span><b class="num">${gbp(total)}</b><span class="sub">${p.state === 'held' ? 'held by ON SITE' : 'released, not yet paid out'}. ${esc(c.name)} paid, ${esc(tn)} is due ${gbp(p.payout)}.</span></div>`;
+    if (!a) return head + `<div class="dacts">
+        <button class="btn" data-dact="release" data-rid="${r.id}">Pay the trade</button>
+        <button class="btn" data-dact="refund" data-rid="${r.id}">Refund the customer</button>
+        <button class="btn" data-dact="partial" data-rid="${r.id}">Part refund</button>
+        <button class="btn" data-dact="none" data-rid="${r.id}">No money action</button></div>`;
+    const amt = a.amount, valid = amt > 0 && amt < total;
+    const body = {
+      release: [`Pay ${esc(tn)}?`, `${gbp(p.payout)} goes to ${esc(tn)} and ON SITE keeps the ${gbp(p.fee)} fee. The report is closed.`, 'Pay the trade', 'primary'],
+      refund: [`Refund ${gbp(total)} to ${esc(c.name)}?`, `The full amount goes back to ${esc(p.method)} and ${esc(tn)} is not paid. The report is closed.`, `Refund ${gbp(total)}`, 'danger'],
+      partial: ['Part refund', `<label class="amt">Refund <span>£</span><input class="field numf" type="number" id="partamt" min="1" max="${total - 1}" step="1" value="${amt}"></label> to ${esc(c.name)}. <span id="parttxt">${esc(tn)} receives ${gbp(Math.max(0, p.payout - amt))}.</span>`, 'Confirm part refund', 'danger'],
+      none: ['Close without moving money?', `The ${gbp(total)} stays ${p.state === 'held' ? 'held until the work is signed off' : 'with the payout already under way'}. The report is closed.`, 'Close the report', 'primary'],
+    }[a.outcome];
+    return head + `<div class="confirm" style="margin-top:12px"><div style="font-weight:500">${body[0]}</div><p class="sub">${body[1]} Recorded in the audit log under your name.</p>
+      <div class="acts"><button class="btn ${body[3]}" id="dyes" ${a.outcome === 'partial' && !valid ? 'disabled' : ''}>${body[2]}</button><button class="btn" id="dno">Go back</button></div></div>`;
+  }
   function reportsHTML() {
     const s = S(), open = s.reports.filter((r) => r.status === 'open'), done = s.reports.filter((r) => r.status !== 'open').concat(PAST_REPORTS);
+    const support = open.filter((r) => r.kind === 'Support').length;
     const row = (r) => {
-      const ref = (String(r.about).match(/TH-\d+/) || [])[0], j = (r.jobId && TH.job(r.jobId)) || (ref && s.jobs.find((x) => x.ref === ref));
-      return `<div class="rep ${r.status === 'open' ? '' : 'res'}">${I('flag', 18)}<div><b style="font-weight:500">${esc(r.about)}</b> <span class="sub">${r.kind ? `<span class="rkind">${esc(r.kind)}</span>, ` + TH.ago(r.at).replace(/^(Just now|Yesterday)$/, (m) => m.toLowerCase()) : TH.ago(r.at)}</span><p>${esc(r.text)}</p>
-        ${j ? `<button class="linkbtn" data-openjob="${j.id}" style="margin-top:8px">Open job ${j.ref}</button>` : ''}</div>
-        ${r.status === 'open' ? `<button class="btn" data-res="${r.id}">Mark resolved</button>` : '<span class="state off">Resolved</span>'}</div>`;
+      const j = reportJob(r), sup = r.kind === 'Support', live = atStake(r, j);
+      const kind = sup ? '<span class="kindtag sup">Support ticket</span>, ' : r.kind ? `<span class="rkind">${esc(r.kind)}</span>, ` : '';
+      const res = r.status !== 'open' && (r.outcome || r.resolvedBy) ? `<div class="sub" style="margin-top:8px">${r.outcome ? esc(OUTCOME[r.outcome] || r.outcome) + ', resolved' : 'Resolved'} by ${esc(r.resolvedBy || 'HQ')}${r.resolvedAt ? ', ' + lowerAgo(r.resolvedAt) : ''}${r.outcome === 'partial' && j && j.pay && j.pay.refundAmount ? `, ${gbp(j.pay.refundAmount)} refunded` : ''}</div>` : '';
+      return `<div class="rep ${r.status === 'open' ? '' : 'res'} ${sup ? 'support' : ''}">${I(sup ? 'chat' : 'flag', 18)}<div><b style="font-weight:500">${esc(r.about)}</b> <span class="sub">${kind}${r.kind ? lowerAgo(r.at) : TH.ago(r.at)}</span><p>${esc(r.text)}</p>
+        ${j ? `<button class="linkbtn" data-openjob="${j.id}" style="margin-top:8px">Open job ${j.ref}</button>` : ''}${res}
+        ${live ? disputeHTML(r, j) : ''}</div>
+        ${r.status === 'open' ? (live ? '<span></span>' : `<button class="btn" data-res="${r.id}">${sup ? 'Mark answered' : 'Mark resolved'}</button>`) : `<span class="state off">${r.outcome ? esc(OUTCOME[r.outcome] || 'Resolved') : 'Resolved'}</span>`}</div>`;
     };
-    return `<div class="sec-head"><h2 class="h2">Open</h2><span class="sub">${open.length} to review</span></div>
+    return `<div class="sec-head"><h2 class="h2">Open</h2><span class="sub">${open.length} to review${support ? `, ${support} ${support === 1 ? 'is a support ticket' : 'are support tickets'}` : ''}</span></div>
       ${open.length ? open.map(row).join('') : '<div class="empty" style="text-align:left;padding:18px 0;border-top:1px solid var(--line)">Nothing open. Good.</div>'}
       ${done.length ? `<div class="sec-head" style="margin-top:36px"><h2 class="h2">Resolved</h2></div>${done.map(row).join('')}` : ''}`;
   }
   function bindReports() {
-    $$('[data-res]').forEach((b) => b.onclick = () => { TH.resolveReport(b.dataset.res); toast('Report resolved'); });
+    $$('[data-res]').forEach((b) => b.onclick = () => { const r = S().reports.find((x) => x.id === b.dataset.res); TH.resolveReport(b.dataset.res); toast(r && r.kind === 'Support' ? 'Support ticket marked answered' : 'Report resolved'); });
     $$('[data-openjob]').forEach((b) => b.onclick = () => openDrawer('job', b.dataset.openjob));
+    $$('[data-dact]').forEach((b) => b.onclick = () => {
+      const r = S().reports.find((x) => x.id === b.dataset.rid), j = reportJob(r);
+      repAct = { id: r.id, outcome: b.dataset.dact, amount: Math.round(payTotal(j.pay) / 2) }; renderView();
+    });
+    const no = $('#dno'); if (no) no.onclick = () => { repAct = null; renderView(); };
+    const amt = $('#partamt');
+    if (amt) amt.oninput = () => {
+      const r = S().reports.find((x) => x.id === repAct.id), j = reportJob(r), h = payTrader(j), total = payTotal(j.pay), v = Math.round(parseFloat(amt.value) || 0);
+      repAct.amount = v; const ok = v > 0 && v < total;
+      amt.classList.toggle('bad', !ok); $('#dyes').disabled = !ok;
+      $('#parttxt').textContent = ok ? `${h ? h.name : 'The trade'} receives ${gbp(Math.max(0, j.pay.payout - v))}.` : `Enter an amount between £1 and ${gbp(total - 1)}.`;
+    };
+    const yes = $('#dyes');
+    if (yes) yes.onclick = () => {
+      const a = repAct; if (!a) return; repAct = null;
+      TH.resolveDispute(a.id, a.outcome, 'Jay Ferguson', a.outcome === 'partial' ? a.amount : undefined);
+      toast({ release: 'Report closed, the trade is being paid', refund: 'Report closed, the customer has been refunded', partial: `Report closed, ${gbp(a.amount)} refunded`, none: 'Report closed, no money moved' }[a.outcome]);
+    };
   }
 
   /* ---------- areas ---------- */
@@ -510,18 +600,28 @@
     const { month, areas, trades } = areaStats();
     const maxJ = Math.max(...areas.map((a) => a.jobs)), maxT = Math.max(...areas.map((a) => a.trades), 1);
     return `<div class="areas">
-      <div><div class="sec-head"><div><h2 class="h2">By area</h2><div class="sub">${month} jobs in the last 30 days, busiest per trade first</div></div>
+      <div><div class="sec-head"><div><h2 class="h2">By area</h2><div class="sub">${month} jobs in the last 30 days, busiest per trade first. ${areas.filter((a) => TH.areaOpen(a.n)).length} of ${areas.length} areas open to customers</div></div>
         <div class="legend" style="flex:none"><span><i style="background:#FFDE00"></i>Jobs</span><span><i style="background:#6d6a62"></i>Trades</span></div></div>
-        <div class="tablewrap"><table style="min-width:620px"><thead><tr><th>Area</th><th>Jobs, 30 days</th><th>Verified trades</th><th class="r">Jobs per trade</th></tr></thead><tbody>
-        ${areas.map((a) => `<tr style="cursor:default"><td><div class="t1">${esc(a.n)}</div><div class="t2">${a.pc}</div></td>
+        <div class="tablewrap"><table style="min-width:640px"><thead><tr><th>Area</th><th>Jobs, 30 days</th><th>Verified trades</th><th class="r">Jobs per trade</th><th class="r">Open</th></tr></thead><tbody>
+        ${areas.map((a) => { const on = TH.areaOpen(a.n); return `<tr style="cursor:default" class="${on ? '' : 'closed'}"><td><div class="t1">${esc(a.n)}</div><div class="t2">${a.pc}${on ? '' : ', closed'}</div></td>
           <td><div class="barcell"><div class="track"><div class="bar" style="width:${(a.jobs / maxJ * 100).toFixed(1)}%"></div></div><span class="num" style="width:28px;text-align:right">${a.jobs}</span></div></td>
           <td><div class="barcell"><div class="track"><div class="bar sup" style="width:${(a.trades / maxT * 100).toFixed(1)}%;${a.trades ? '' : 'width:0'}"></div></div><span class="num" style="width:20px;text-align:right">${a.trades}</span></div></td>
-          <td class="r num">${a.trades ? a.ratio.toFixed(1) : '<span class="muted">No trades yet</span>'}</td></tr>`).join('')}
+          <td class="r num">${a.trades ? a.ratio.toFixed(1) : '<span class="muted">No trades yet</span>'}</td>
+          <td class="r"><button class="switch ${on ? 'on' : ''}" role="switch" aria-checked="${on}" aria-label="${esc(a.n)} open to customers" data-area="${esc(a.n)}"><i></i></button></td></tr>`; }).join('')}
         </tbody></table></div></div>
       <div><div class="sec-head"><div><h2 class="h2">Short supply</h2><div class="sub">Trades with the most jobs per verified member</div></div></div>
         ${trades.slice(0, 7).map((x) => `<div class="short"><div><div style="font-weight:500">${esc(x.t.name)}</div><div class="sub">${x.jobs} jobs in 30 days, ${x.n} verified${x.p ? `, ${x.p} waiting verification` : ''}</div></div><div class="ratio num">${x.n ? x.ratio.toFixed(1) : x.jobs}<div class="sub" style="font-family:var(--body)">${x.n ? 'jobs per trade' : 'jobs, no trades'}</div></div></div>`).join('')}
         <p class="note">Jobs with no local trade still reach the nearest verified ones within ten miles, but they wait longer for a first application. These are the trades and areas to recruit in next.</p></div>
     </div>`;
+  }
+
+  function bindAreas() {
+    $$('[data-area]').forEach((b) => b.onclick = () => {
+      const all = Object.keys(TH.AREAS), a = b.dataset.area, cur = TH.settings().openAreas || all.slice();
+      const next = cur.includes(a) ? cur.filter((x) => x !== a) : cur.concat(a);
+      TH.setSettings({ openAreas: all.every((x) => next.includes(x)) ? null : next }, 'Jay Ferguson');
+      toast(next.includes(a) ? `${a} is open to customers` : `${a} is closed to customers`);
+    });
   }
 
   /* ---------- grow: recruitment to beat the empty-map problem ---------- */
@@ -630,6 +730,7 @@
       <div class="sec-head" style="margin-top:44px"><div><h2 class="h2">Campaigns</h2><div class="sub">Each one finds businesses, reaches them on the right channel and follows up until they join or say no</div></div></div>
       <div class="camps" id="camps">${g.campaigns.slice().sort((a, b) => (a.state === 'Finished') - (b.state === 'Finished') || b.started - a.started).map(camp).join('')}</div>
       <p class="note" style="max-width:720px">Marketing emails only go to limited companies, as UK PECR rules require. Sole traders are reached by phone after a TPS check, or by a LinkedIn or WhatsApp invite, and anyone can opt out in one reply.</p>
+      ${linksHTML()}
       <div class="sec-head" style="margin-top:40px"><div><h2 class="h2">Businesses found</h2><div class="sub">Sourced from Companies House, their own websites and trade listings</div></div><span class="sub">${g.biz.length} shown</span></div>
       <div class="tablewrap"><table style="min-width:760px"><thead><tr><th>Business</th><th>Trade</th><th>Area</th><th>Source</th><th>Status</th><th>Last touch</th></tr></thead><tbody id="bizbody">${bizRows()}</tbody></table></div>`;
   }
@@ -638,7 +739,65 @@
     return G().biz.slice().sort((a, b) => b.at - a.at).map((b) => `<tr style="cursor:default" class="${b.id === freshBiz ? 'fresh' : ''}"><td class="t1">${esc(b.name)}</td><td>${esc(tradeName(b.trade))}</td><td>${esc(b.area)}</td><td class="muted">${esc(b.source)}</td>
       <td><span class="state ${BIZ_STATE[b.status]}">${b.status}</span></td><td>${esc(b.touch)}<div class="t2">${TH.ago(b.at)}</div></td></tr>`).join('');
   }
+  /* tracked links and QR codes */
+  let linkDraft = { label: '', source: '' }, freshLink = null;
+  const qrCache = {};
+  const linkURL = (l) => 'https://onsitetrades.app/?src=' + l.code;
+  function qrImg(url) {
+    if (!(url in qrCache)) {
+      let src = null;
+      try {
+        if (typeof QRCode !== 'undefined') {
+          const box = document.createElement('div');
+          new QRCode(box, { text: url, width: 96, height: 96, colorDark: '#0B0B0B', colorLight: '#FFDE00' });
+          const cv = box.querySelector('canvas'), im = box.querySelector('img');
+          src = cv ? cv.toDataURL('image/png') : (im && im.getAttribute('src')) || null;
+        }
+      } catch (e) { src = null; }
+      if (src || typeof QRCode !== 'undefined') qrCache[url] = src;
+      else return '<div class="qr none">QR code could not load</div>';
+    }
+    return qrCache[url] ? `<img class="qr" src="${qrCache[url]}" width="96" height="96" alt="QR code for ${esc(url)}">` : '<div class="qr none">QR code could not load</div>';
+  }
+  function linksHTML() {
+    const links = (S().links || []).slice().sort((a, b) => b.at - a.at);
+    return `<div class="sec-head" style="margin-top:44px"><div><h2 class="h2">Links and QR codes</h2><div class="sub">Tracked links for cards, posters and social profiles. Scans, signups and bookings are counted against each one</div></div><span class="sub">${links.length} ${links.length === 1 ? 'link' : 'links'}</span></div>
+      <form class="toolbar linkform" id="linkform" autocomplete="off">
+        <input class="field" id="l-label" placeholder="Label, for example Site visit cards" value="${esc(linkDraft.label)}" aria-label="Link label">
+        <input class="field" id="l-source" placeholder="Where it is used, for example QR on business card" value="${esc(linkDraft.source)}" aria-label="Where the link is used">
+        <button class="btn primary" type="submit">${I('plus', 16)}Create link</button></form>
+      <div class="tablewrap"><table style="min-width:900px"><thead><tr><th>QR code</th><th>Link</th><th>URL</th><th class="r">Scans</th><th class="r">Signups</th><th class="r">Bookings</th><th class="r">Conversion</th></tr></thead><tbody>
+      ${links.length ? links.map((l) => { const u = linkURL(l); return `<tr style="cursor:default" class="${l.id === freshLink ? 'fresh' : ''}"><td class="qrcell">${qrImg(u)}</td>
+        <td><div class="t1">${esc(l.label)}</div><div class="t2">${esc(l.source)}, created ${lowerAgo(l.at)}</div></td>
+        <td><div class="url">${esc(u)}</div><button class="linkbtn" type="button" data-copy="${esc(u)}">Copy link</button></td>
+        <td class="r num">${l.scans}</td><td class="r num">${l.signups}</td><td class="r num">${l.bookings}</td>
+        <td class="r num">${l.scans ? pctTxt(l.signups, l.scans) + '<div class="t2">scan to signup</div>' : '<span class="muted">No scans yet</span>'}</td></tr>`; }).join('')
+        : '<tr><td colspan="7" class="empty">No tracked links yet.</td></tr>'}</tbody></table></div>`;
+  }
+  function copyText(t) {
+    const fallback = () => {
+      const ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+      let ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      ta.remove(); toast(ok ? 'Link copied' : 'Could not copy. Select the link and copy it by hand');
+    };
+    try { if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(() => toast('Link copied'), fallback); else fallback(); } catch (e) { fallback(); }
+  }
+  function bindLinks() {
+    const lb = $('#l-label'), sr = $('#l-source'), f = $('#linkform'); if (!f) return;
+    lb.oninput = () => { linkDraft.label = lb.value; lb.classList.remove('bad'); };
+    sr.oninput = () => { linkDraft.source = sr.value; };
+    f.onsubmit = (e) => {
+      e.preventDefault();
+      const label = linkDraft.label.trim(); if (!label) { lb.classList.add('bad'); lb.focus(); toast('Give the link a label first'); return; }
+      const source = linkDraft.source.trim() || 'Not set';
+      linkDraft = { label: '', source: '' };
+      const l = TH.addLink(label, source); freshLink = l.id;
+      toast('Link created: ' + linkURL(l));
+    };
+    $$('[data-copy]').forEach((b) => b.onclick = () => copyText(b.dataset.copy));
+  }
   function bindGrow() {
+    bindLinks();
     $$('[data-start]').forEach((b) => b.onclick = () => {
       const g = G(), id = 'c-' + Date.now().toString(36);
       g.campaigns.push({ id, trade: b.dataset.start, name: b.dataset.name, side: 'supply', state: 'Running', started: Date.now(), ramp: 60 + Math.round(Math.random() * 50),
@@ -680,6 +839,187 @@
   }
   setInterval(growTick, 1000);
 
+  /* ---------- metrics: marketplace health from the jobs themselves ---------- */
+  const fmtMins = (m) => !m ? 'n/a' : m < 120 ? Math.round(m) + ' min' : (m / 60).toFixed(1) + ' h';
+  function metricsHTML() {
+    const s = S(), st = TH.settings(), jobs = s.jobs, n = jobs.length;
+    const answered = jobs.filter((j) => j.applications.length).length;
+    const firsts = jobs.filter((j) => j.applications.length).map((j) => (Math.min(...j.applications.map((a) => a.at)) - j.postedAt) / TH.MIN).filter((m) => m > 0);
+    const booked = jobs.filter((j) => j.pay), done = booked.filter((j) => j.status === 'done');
+    const per = {}; booked.forEach((j) => { per[j.customerId] = (per[j.customerId] || 0) + 1; });
+    const posters = Object.keys(per).length, repeat = Object.values(per).filter((v) => v >= 2).length;
+    const cancels = jobs.filter((j) => j.cancel), late = cancels.filter((j) => j.cancel.late).length;
+    const noShows = s.traders.reduce((a, t) => a + (t.noShows || 0), 0);
+    const disputes = s.reports.filter((r) => r.jobId).length;
+    const gmv = booked.reduce((a, j) => a + netPaid(j.pay), 0), fees = booked.reduce((a, j) => a + feeOf(j.pay), 0);
+    const live = booked.filter((j) => j.pay.state !== 'refunded').length;
+    const row1 = [
+      ['ans', 'Got an application', pctTxt(answered, n), `${answered} of ${n} requests`],
+      ['first', 'First application', fmtMins(median(firsts)), 'Median wait after posting'],
+      ['booked', 'Posted to booked', pctTxt(booked.length, n), `${booked.length} of ${n} jobs`],
+      ['done', 'Booked to completed', pctTxt(done.length, booked.length), `${done.length} of ${booked.length} bookings`],
+      ['repeat', 'Repeat bookings', pctTxt(repeat, posters), `${repeat} of ${posters} posters booked twice or more`],
+      ['cancel', 'Cancellation rate', pctTxt(cancels.length, booked.length), `${cancels.length} of ${booked.length} bookings`],
+    ];
+    const row2 = [
+      ['late', 'Late cancellations', late, `Inside ${st.cancelFreeHours} hours of the start`],
+      ['noshow', 'No-shows', noShows, 'Trades who did not turn up'],
+      ['disp', 'Dispute rate', pctTxt(disputes, booked.length), `${disputes} ${disputes === 1 ? 'report' : 'reports'} on bookings`],
+      ['gmv', 'GMV', gbp(gmv), 'Paid by customers, net of refunds'],
+      ['fees', 'ON SITE fees', gbp(fees), 'Revenue, refunds left out'],
+      ['avg', 'Average booking', gbp(live ? gmv / live : 0), `Across ${live} ${live === 1 ? 'booking' : 'bookings'}`],
+    ];
+    const group = (keys, keyOf, label, sub, traderOf) => keys.map((k) => {
+      const js = jobs.filter((j) => keyOf(j) === k), bk = js.filter((j) => j.pay);
+      const ver = s.traders.filter((t) => t.status === 'verified' && traderOf(t) === k), avail = ver.filter((t) => t.avail && t.avail.mode !== 'off').length;
+      return { k, label: label(k), sub: sub(k), posted: js.length, booked: bk.length, done: js.filter((j) => j.status === 'done').length, gmv: bk.reduce((a, j) => a + netPaid(j.pay), 0), fees: bk.reduce((a, j) => a + feeOf(j.pay), 0), ver: ver.length, avail };
+    }).filter((r) => r.posted || r.ver).sort((a, b) => b.posted - a.posted || b.ver - a.ver);
+    const off = st.disabledTrades || [];
+    const byTrade = group(TH.TRADES.map((t) => t.id), (j) => j.trade, (k) => TH.trade(k).name, (k) => off.includes(k) ? 'Switched off' : '', (t) => t.trade);
+    const byArea = group(Object.keys(TH.AREAS), (j) => j.area, (k) => k, (k) => TH.AREAS[k][2] + (TH.areaOpen(k) ? '' : ', closed'), (t) => t.area);
+    const table = (title, sub, rows, first) => `<div class="sec-head" style="margin-top:40px"><div><h2 class="h2">${title}</h2><div class="sub">${sub}</div></div><span class="sub">${rows.length} shown</span></div>
+      <div class="tablewrap"><table style="min-width:760px"><thead><tr><th>${first}</th><th class="r">Jobs posted</th><th class="r">Booked</th><th class="r">Completed</th><th class="r">GMV</th><th class="r">Fees</th><th class="r">Verified trades available</th></tr></thead><tbody>
+      ${rows.map((r) => `<tr style="cursor:default"><td><div class="t1">${esc(r.label)}</div>${r.sub ? `<div class="t2">${esc(r.sub)}</div>` : ''}</td><td class="r num">${r.posted || '<span class="muted">0</span>'}</td><td class="r num">${r.booked}</td><td class="r num">${r.done}</td>
+        <td class="r num">${r.gmv ? gbp(r.gmv) : '<span class="muted">£0</span>'}</td><td class="r num">${r.fees ? gbp(r.fees) : '<span class="muted">£0</span>'}</td><td class="r num">${r.avail} <span class="muted">of ${r.ver}</span></td></tr>`).join('')}</tbody></table></div>`;
+    return `<p class="demo">Demo data. Every figure is worked out live from the jobs in this preview.</p>
+      <div class="kpis tight" id="mk1">${kpiHTML(row1, 'm-')}</div><div class="kpis below" id="mk2">${kpiHTML(row2, 'm-')}</div>
+      ${table('By trade', 'Jobs posted against verified trades free to take them', byTrade, 'Trade')}
+      ${table('By area', 'Where jobs come from and who is nearby to answer', byArea, 'Area')}`;
+  }
+
+  /* ---------- community: posts between trades, and customer reviews ---------- */
+  const POST_KIND = { help: 'Asking for a hand', question: 'Question', recommend: 'Recommendation', tip: 'Tip' };
+  let comTab = 'posts', comConfirm = null; // { kind: 'post'|'review', id }
+  const openPosts = new Set();
+  function communityHTML() {
+    const s = S(), posts = (s.posts || []).slice().sort((a, b) => b.at - a.at), revs = s.jobs.filter((j) => j.review).sort((a, b) => b.review.at - a.review.at);
+    const confirmBox = (kind, id, name) => comConfirm && comConfirm.kind === kind && comConfirm.id === id ? `<div class="confirm" style="margin-top:12px"><div style="font-weight:500">Hide this ${kind}?</div>
+        <p class="sub">${kind === 'post' ? 'It is taken off the community feed for everyone.' : `It is taken off ${esc(name)}'s profile.`} Recorded in the audit log under your name.</p>
+        <div class="acts"><button class="btn danger" id="cyes">Hide ${kind}</button><button class="btn" id="cno">Keep it</button></div></div>` : '';
+    const side = (hidden, attr, id) => hidden ? '<span class="state off">Hidden</span>' : `<button class="btn ghost-bad" ${attr}="${id}">Hide</button>`;
+    const postRow = (p) => {
+      const t = TH.trader(p.authorId) || { name: 'Unknown trade', business: '' }, open = openPosts.has(p.id), j = p.jobId && TH.job(p.jobId);
+      return `<div class="post ${p.hidden ? 'res' : ''}">${av(t)}<div class="pbody"><div class="phead"><b>${esc(t.name)}</b> <span class="sub">${esc(t.business)}</span></div>
+        <div class="sub">${esc(POST_KIND[p.kind] || p.kind)}, ${esc(p.area)}, ${TH.ago(p.at)}</div><p>${esc(p.text)}</p>
+        <div class="pfoot sub"><span>${p.replies.length} ${p.replies.length === 1 ? 'reply' : 'replies'}, ${p.likes} ${p.likes === 1 ? 'like' : 'likes'}</span>${p.replies.length ? `<button class="linkbtn" data-exp="${p.id}">${open ? 'Collapse' : 'Show replies'}</button>` : ''}${j ? `<button class="linkbtn" data-openjob="${j.id}">Became job ${j.ref}</button>` : ''}</div>
+        ${open ? `<div class="replies">${p.replies.map((r) => { const rt = TH.trader(r.authorId) || { name: 'Unknown trade' }; return `<div>${av(rt, 'sm')}<div><div><b>${esc(rt.name)}</b> <span class="sub">${TH.ago(r.at)}</span></div><p>${esc(r.text)}</p></div></div>`; }).join('')}</div>` : ''}
+        ${confirmBox('post', p.id)}</div>${side(p.hidden, 'data-hidepost', p.id)}</div>`;
+    };
+    const revRow = (j) => {
+      const t = TH.trader(j.hiredId) || payTrader(j) || { name: 'Unknown trade', business: '' }, c = TH.customer(j.customerId), r = j.review;
+      return `<div class="post ${r.hidden ? 'res' : ''}">${av(t)}<div class="pbody"><div class="phead"><b>${esc(t.name)}</b> <span class="sub">${esc(t.business)}</span></div>
+        <div class="sub">From ${esc(c.name)} on ${esc(j.title.toLowerCase())}, ${j.ref}, ${TH.ago(r.at)}</div>
+        <div class="stars" aria-label="${r.stars} out of 5 stars">${'★'.repeat(r.stars)}<span class="muted">${'★'.repeat(5 - r.stars)}</span></div><p>${esc(r.text)}</p>
+        ${r.reply ? `<div class="reply"><div class="sub">Reply from ${esc(t.name.split(' ')[0])}, ${TH.ago(r.reply.at)}</div><p>${esc(r.reply.text)}</p></div>` : ''}
+        ${confirmBox('review', j.id, t.name)}</div>${side(r.hidden, 'data-hiderev', j.id)}</div>`;
+    };
+    const hiddenN = posts.filter((p) => p.hidden).length, hiddenR = revs.filter((j) => j.review.hidden).length;
+    return `<div class="tabs ctabs"><button data-ctab="posts" class="${comTab === 'posts' ? 'on' : ''}">Posts <span class="muted">${posts.length}</span></button><button data-ctab="reviews" class="${comTab === 'reviews' ? 'on' : ''}">Reviews <span class="muted">${revs.length}</span></button></div>
+      ${comTab === 'posts'
+        ? `<div class="sec-head"><span class="sub">Questions, tips, recommendations and requests for a hand, newest first</span><span class="sub">${hiddenN ? hiddenN + ' hidden' : 'None hidden'}</span></div>
+          <div class="posts">${posts.length ? posts.map(postRow).join('') : '<div class="empty">No posts yet.</div>'}</div>`
+        : `<div class="sec-head"><span class="sub">What customers said after a booking, with the trade's reply where there is one</span><span class="sub">${hiddenR ? hiddenR + ' hidden' : 'None hidden'}</span></div>
+          <div class="posts">${revs.length ? revs.map(revRow).join('') : '<div class="empty">No reviews yet.</div>'}</div>`}`;
+  }
+  function bindCommunity() {
+    $$('[data-ctab]').forEach((b) => b.onclick = () => { comTab = b.dataset.ctab; comConfirm = null; renderView(); });
+    $$('[data-exp]').forEach((b) => b.onclick = () => { const id = b.dataset.exp; openPosts.has(id) ? openPosts.delete(id) : openPosts.add(id); renderView(); });
+    $$('[data-hidepost]').forEach((b) => b.onclick = () => { comConfirm = { kind: 'post', id: b.dataset.hidepost }; renderView(); });
+    $$('[data-hiderev]').forEach((b) => b.onclick = () => { comConfirm = { kind: 'review', id: b.dataset.hiderev }; renderView(); });
+    $$('[data-openjob]').forEach((b) => b.onclick = () => openDrawer('job', b.dataset.openjob));
+    const no = $('#cno'); if (no) no.onclick = () => { comConfirm = null; renderView(); };
+    const yes = $('#cyes');
+    if (yes) yes.onclick = () => {
+      const c = comConfirm; comConfirm = null;
+      if (c.kind === 'post') { TH.hidePost(c.id, 'Jay Ferguson'); toast('Post hidden from the community'); }
+      else { TH.hideReview(c.id, 'Jay Ferguson'); toast('Review hidden'); }
+    };
+  }
+
+  /* ---------- settings: fees, deposits, cancellations, trades on and off ---------- */
+  let setDraft = null, setBase = null;
+  const draftFrom = (st) => ({ fee: +(st.feeRate * 100).toFixed(2), payer: st.feePayer, depOver: st.depositOver, depPct: Math.round(st.depositPct * 100), freeH: st.cancelFreeHours, latePct: Math.round(st.lateCancelPct * 100), expiry: st.jobExpiryDays });
+  const sameDraft = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const LIMITS = { fee: [0, 30], depOver: [0, 100000], depPct: [0, 100], freeH: [0, 168], latePct: [0, 100], expiry: [1, 90] };
+  const draftBad = (d) => Object.keys(LIMITS).filter((k) => !(typeof d[k] === 'number' && isFinite(d[k]) && d[k] >= LIMITS[k][0] && d[k] <= LIMITS[k][1]));
+  // the same split as TH.fees, worked out on the unsaved draft so the example moves as you type
+  function draftFees(amount, d) {
+    const f = Math.round(amount * d.fee / 100 * 100) / 100;
+    const cf = d.payer === 'customer' ? f : d.payer === 'split' ? Math.round(f / 2 * 100) / 100 : 0, tf = Math.round((f - cf) * 100) / 100;
+    return { fee: f, total: amount + cf, payout: amount - tf };
+  }
+  function settingsHTML() {
+    const st = TH.settings(); if (!setDraft) { setDraft = draftFrom(st); setBase = draftFrom(st); }
+    const d = setDraft;
+    const num = (id, k, step) => `<input class="field numf" type="number" id="${id}" data-k="${k}" value="${d[k]}" step="${step}" min="${LIMITS[k][0]}" max="${LIMITS[k][1]}" inputmode="decimal">`;
+    const row = (label, sub, ctl) => `<div class="setrow"><div><div class="sl">${label}</div><div class="sub">${sub}</div></div><div class="ctl">${ctl}</div></div>`;
+    return `<p class="note" style="margin:0 0 26px;max-width:760px">Every figure here is a placeholder until the founders agree pricing and policy. Changes apply to new bookings only, and each save is recorded in the audit log.</p>
+      <div class="setgrid"><div>
+        <div class="sec-head"><h2 class="h2">Fees</h2></div>
+        <div class="setrows">
+          ${row('ON SITE fee', 'Taken on every booking paid through the app', `${num('s-fee', 'fee', 0.5)}<span>%</span>`)}
+          ${row('Who pays the fee', 'Added to the customer\'s bill, taken from the trade\'s payout, or half each', `<div class="seg" role="radiogroup" aria-label="Who pays the fee">${[['trade', 'Trade'], ['customer', 'Customer'], ['split', 'Split 50:50']].map(([v, l]) => `<button type="button" role="radio" aria-checked="${d.payer === v}" data-payer="${v}" class="${d.payer === v ? 'on' : ''}">${l}</button>`).join('')}</div>`)}
+          <div class="example" id="s-example"></div>
+        </div>
+        <div class="sec-head" style="margin-top:34px"><h2 class="h2">Deposits</h2></div>
+        <div class="setrows">
+          ${row('Deposit from', 'Quoted jobs only. Day rate and hourly bookings are paid in full when booked', `<span>£</span>${num('s-dover', 'depOver', 50)}<span>quotes of this size or more</span>`)}
+          ${row('Deposit size', 'Released to the trade when work starts, the rest at sign-off', `${num('s-dpct', 'depPct', 5)}<span>% of the quote</span>`)}
+        </div>
+        <div class="sec-head" style="margin-top:34px"><h2 class="h2">Cancellations</h2></div>
+        <div class="setrows">
+          ${row('Free cancellation', 'Customers can cancel at no cost up to this point', `<span>Up to</span>${num('s-free', 'freeH', 1)}<span>hours before the start</span>`)}
+          ${row('Late cancellation', 'If the customer cancels after that, the trade keeps part of the booking', `<span>Trade keeps</span>${num('s-late', 'latePct', 5)}<span>% of the booking</span>`)}
+        </div>
+        <div class="sec-head" style="margin-top:34px"><h2 class="h2">Job expiry</h2></div>
+        <div class="setrows">${row('Open jobs expire after', 'A job nobody is booked on closes, and the customer can repost it', `${num('s-exp', 'expiry', 1)}<span>days</span>`)}</div>
+        <div class="savebar"><span class="sub" id="s-state"></span><button class="btn" id="s-undo" type="button">Undo changes</button><button class="btn primary" id="s-save" type="button">Save settings</button></div>
+      </div>
+      <div><div class="sec-head"><div><h2 class="h2">Trade categories</h2><div class="sub">Switched-off trades are not offered when someone posts a job</div></div><span class="sub" id="s-catcount"></span></div>
+        <div class="cats" id="cats"></div></div></div>`;
+  }
+  function renderCats() {
+    const off = TH.settings().disabledTrades || [], s = S();
+    $('#cats').innerHTML = TH.TRADES.map((t) => { const on = !off.includes(t.id), n = s.traders.filter((x) => x.trade === t.id && x.status === 'verified').length;
+      return `<div class="cat ${on ? '' : 'off'}">${I(t.icon, 16)}<span class="cn">${esc(t.name)}</span><span class="sub">${n} verified</span><button class="switch ${on ? 'on' : ''}" type="button" role="switch" aria-checked="${on}" aria-label="${esc(t.name)}" data-cat="${t.id}"><i></i></button></div>`; }).join('');
+    $('#s-catcount').textContent = `${TH.TRADES.length - off.length} of ${TH.TRADES.length} on`;
+    $$('[data-cat]').forEach((b) => b.onclick = () => {
+      const cur = TH.settings().disabledTrades || [], id = b.dataset.cat, wasOn = !cur.includes(id);
+      TH.setSettings({ disabledTrades: wasOn ? cur.concat(id) : cur.filter((x) => x !== id) }, 'Jay Ferguson');
+      toast(`${TH.trade(id).name} switched ${wasOn ? 'off' : 'on'}`);
+    });
+  }
+  function updateSettingsUI() {
+    const d = setDraft, bad = draftBad(d), dirty = !sameDraft(d, draftFrom(TH.settings()));
+    $$('.setrows [data-k]').forEach((el) => el.classList.toggle('bad', bad.includes(el.dataset.k)));
+    const ex = $('#s-example');
+    if (ex) ex.textContent = bad.includes('fee') ? 'Enter a fee between 0% and 30% to see a worked example.' : (() => { const f = draftFees(300, d); return `On a £300 job the customer pays ${gbp(f.total)}, ON SITE keeps ${gbp(f.fee)}, the trade receives ${gbp(f.payout)}.`; })();
+    const stEl = $('#s-state');
+    if (stEl) { stEl.textContent = bad.length ? 'Check the highlighted figures' : dirty ? 'Unsaved changes' : 'All changes saved'; stEl.classList.toggle('dirty', dirty || !!bad.length); }
+    if ($('#s-save')) { $('#s-save').disabled = !dirty || !!bad.length; $('#s-undo').disabled = !dirty; }
+  }
+  function bindSettings() {
+    $$('.setrows [data-k]').forEach((el) => el.oninput = () => { setDraft[el.dataset.k] = el.value === '' ? NaN : parseFloat(el.value); updateSettingsUI(); });
+    $$('[data-payer]').forEach((b) => b.onclick = () => { setDraft.payer = b.dataset.payer; $$('[data-payer]').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); }); updateSettingsUI(); });
+    $('#s-undo').onclick = () => { setDraft = draftFrom(TH.settings()); setBase = draftFrom(TH.settings()); renderView(); };
+    $('#s-save').onclick = () => {
+      const d = setDraft; if (draftBad(d).length) return;
+      const saved = draftFrom(TH.settings()), o = {};
+      const map = { fee: ['feeRate', (v) => Math.round(v * 100) / 10000], payer: ['feePayer', (v) => v], depOver: ['depositOver', Math.round], depPct: ['depositPct', (v) => Math.round(v) / 100], freeH: ['cancelFreeHours', Math.round], latePct: ['lateCancelPct', (v) => Math.round(v) / 100], expiry: ['jobExpiryDays', Math.round] };
+      Object.keys(map).forEach((k) => { if (d[k] !== saved[k]) o[map[k][0]] = map[k][1](d[k]); });
+      if (!Object.keys(o).length) return;
+      TH.setSettings(o, 'Jay Ferguson');
+      setDraft = draftFrom(TH.settings()); setBase = draftFrom(TH.settings());
+      toast('Settings saved'); renderView();
+    };
+    renderCats(); updateSettingsUI();
+  }
+  function refreshSettings() {
+    const cur = draftFrom(TH.settings());
+    if (setDraft && sameDraft(setDraft, setBase) && !sameDraft(cur, setBase)) { setDraft = cur; setBase = cur; renderView(); return; }
+    renderCats(); updateSettingsUI();
+  }
+
   /* ---------- drawer ---------- */
   function openDrawer(kind, id, tab) { drawer = { kind, id, tab: tab || null }; renderDrawer(); $('#drawer').classList.add('on'); $('#scrim').classList.add('on'); $('#drawer').setAttribute('aria-hidden', 'false'); }
   function closeDrawer() { drawer = null; $('#drawer').classList.remove('on'); $('#scrim').classList.remove('on'); $('#drawer').setAttribute('aria-hidden', 'true'); }
@@ -698,14 +1038,16 @@
       if (!drawer.tab || !convos.includes(drawer.tab)) drawer.tab = (h && convos.includes(h.id)) ? h.id : convos[0];
       el.innerHTML = `<div class="dh"><div><div class="sub">${j.ref}, ${esc(TH.trade(j.trade).name)}</div><h3>${esc(j.title)}</h3><div style="margin-top:8px">${state(j.status)}</div></div><button class="x" id="dx" aria-label="Close">${I('close', 16)}</button></div>
         <div class="db">
-          <section><dl class="dl-grid"><dt>Customer</dt><dd>${esc(c.name)} <span class="muted">${esc(c.kind)}</span></dd><dt>Where</dt><dd>${esc(j.area)}, ${esc(j.postcode)}</dd>
+          <section><dl class="dl-grid"><dt>Customer</dt><dd>${esc(c.name)} <span class="muted">${esc(c.kind)}${c.lateCancels ? `, ${c.lateCancels} late ${c.lateCancels === 1 ? 'cancellation' : 'cancellations'}` : ''}</span></dd><dt>Where</dt><dd>${esc(j.area)}, ${esc(j.postcode)}</dd>
             <dt>Posted</dt><dd>${TH.ago(j.postedAt)}</dd><dt>${j.dayRate ? 'Day rate' : 'Budget'}</dt><dd>${esc(TH.priceLabel(j))}</dd>
             <dt>Start date</dt><dd>${j.start ? TH.dayLabel(j.start) : esc(j.when)}</dd>${j.duration ? `<dt>Duration</dt><dd>${esc(j.duration)}</dd>` : ''}
-            ${h ? `<dt>Hired</dt><dd>${esc(h.name)}, ${TH.money(j.agreed)} agreed</dd>` : ''}${h && j.address ? `<dt>Address</dt><dd>${esc(j.address)}<div class="sub">Shared with the hired trade only</div></dd>` : ''}${j.scheduledFor && j.status !== 'done' ? `<dt>Booked for</dt><dd>${TH.dayLabel(j.scheduledFor)}, ${TH.clock(j.scheduledFor)}</dd>` : ''}
+            ${h ? `<dt>Hired</dt><dd>${esc(h.name)}, ${TH.money(j.agreed)} agreed</dd>` : ''}${h && j.address ? `<dt>Address</dt><dd>${esc(j.address)}<div class="sub">Shared with the hired trade only</div></dd>` : ''}${j.scheduledFor && !['done', 'cancelled', 'expired'].includes(j.status) ? `<dt>Booked for</dt><dd>${TH.dayLabel(j.scheduledFor)}, ${TH.clock(j.scheduledFor)}</dd>` : ''}
             <dt>Seen by</dt><dd>${j.views} trades</dd></dl></section>
-          ${j.pay ? `<section><div class="lbl">Payment</div><div class="payline"><span class="num">${gbp(j.pay.amount)}</span><span class="muted">${gbp(j.pay.fee)} fee</span>${payState(j.pay.state)}<button class="linkbtn" id="openpay">View payment</button></div></section>` : ''}
+          ${j.cancel ? `<section><div class="lbl">Cancelled</div><p style="margin:0;color:var(--text-2)">By ${j.cancel.by === 'customer' ? esc(c.name) : 'the trade'}, ${lowerAgo(j.cancel.at)}${j.cancel.late ? ', inside the free cancellation window' : ''}.${j.cancel.reason ? ' Reason: ' + esc(j.cancel.reason) : ''}${j.cancel.by === 'trade' && j.status === 'open' ? ' The job is open again.' : ''}</p></section>` : ''}
+          ${j.status === 'expired' ? `<section><div class="lbl">Expired</div><p style="margin:0;color:var(--text-2)">Nobody was booked within ${TH.settings().jobExpiryDays} days of posting, so the job closed. The customer can repost it.</p></section>` : ''}
+          ${j.pay ? `<section><div class="lbl">Payment</div><div class="payline"><span class="num">${gbp(payTotal(j.pay))}</span><span class="muted">${gbp(j.pay.fee)} fee</span>${payState(j)}<button class="linkbtn" id="openpay">View payment</button></div></section>` : ''}
           ${j.desc ? `<section><div class="lbl">Description</div><p style="margin:0;color:var(--text-2)">${esc(j.desc)}</p></section>` : ''}
-          ${j.review ? `<section><div class="lbl">Review</div><div>${'★'.repeat(j.review.stars)}<span class="muted">${'★'.repeat(5 - j.review.stars)}</span></div><p style="margin:6px 0 0;color:var(--text-2)">${esc(j.review.text)}</p></section>` : ''}
+          ${j.review ? `<section><div class="lbl">Review${j.review.hidden ? ', hidden by HQ' : ''}</div><div>${'★'.repeat(j.review.stars)}<span class="muted">${'★'.repeat(5 - j.review.stars)}</span></div><p style="margin:6px 0 0;color:var(--text-2)">${esc(j.review.text)}</p>${j.review.reply ? `<div class="reply"><div class="sub">Reply from ${esc(h ? h.name : 'the trade')}</div><p>${esc(j.review.reply.text)}</p></div>` : ''}</section>` : ''}
           <section><div class="lbl">${j.applications.length} ${j.applications.length === 1 ? 'application' : 'applications'}</div>
             <div class="apps">${j.applications.length ? j.applications.map((a) => { const t = TH.trader(a.traderId); return `<div class="a">${av(t)}<div><div style="font-weight:500">${esc(t.name)} <span class="sub">${esc(t.business)}, ${TH.milesLabel(TH.miles(t.pos, j.pos))}</span></div>${a.message ? `<p>${esc(a.message)}</p>` : ''}<div class="sub" style="margin-top:4px">${TH.ago(a.at)}${a.status !== 'pending' ? ', ' + a.status : ''}</div></div><div class="q num">${TH.money(a.quote)}</div></div>`; }).join('') : '<p class="muted" style="margin:0">Nobody yet. Nearby trades have been told.</p>'}</div></section>
           ${convos.length ? `<section><div class="lbl">Conversations</div><div class="tabs">${convos.map((tid) => `<button data-tab="${tid}" class="${tid === drawer.tab ? 'on' : ''}">${esc(TH.trader(tid).name)}</button>`).join('')}</div>${threadHTML(TH.thread(j.id, drawer.tab))}</section>` : ''}
@@ -714,18 +1056,24 @@
       const op = $('#openpay', el); if (op) op.onclick = () => openDrawer('pay', j.id);
     } else if (drawer.kind === 'pay') {
       const j = TH.job(drawer.id); if (!j || !j.pay) return closeDrawer();
-      const p = j.pay, c = TH.customer(j.customerId), h = j.hiredId && TH.trader(j.hiredId), extras = j.extras || [];
-      const canRefund = p.state === 'held' || p.state === 'released';
+      const p = j.pay, c = TH.customer(j.customerId), h = payTrader(j), extras = j.extras || [], total = payTotal(p), back = refundedOf(p);
+      const canRefund = (p.state === 'held' || p.state === 'released') && !p.partial;
       const acts = !canRefund ? `<section style="display:flex;gap:10px"><button class="btn" id="pjob">Open the job</button></section>`
-        : drawer.confirm ? `<section class="confirm"><div style="font-weight:500">Refund ${gbp(p.amount)} to ${esc(c.name)}?</div>
+        : drawer.confirm ? `<section class="confirm"><div style="font-weight:500">Refund ${gbp(total)} to ${esc(c.name)}?</div>
             <p class="sub">The full amount goes back to ${esc(p.method)}. ${h ? esc(h.name) : 'The trade'} will not be paid for this booking${p.state === 'released' ? ', even though it has been signed off' : ''}. The refund is recorded in the audit log under your name.</p>
-            <div class="acts"><button class="btn danger" id="pyes">Refund ${gbp(p.amount)}</button><button class="btn" id="pno">Keep the payment</button></div></section>`
+            <div class="acts"><button class="btn danger" id="pyes">Refund ${gbp(total)}</button><button class="btn" id="pno">Keep the payment</button></div></section>`
         : `<section style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn ghost-bad" id="prefund">Refund</button><button class="btn" id="pjob">Open the job</button></section>`;
-      el.innerHTML = `<div class="dh"><div><div class="sub">${j.ref}, payment</div><h3>${esc(j.title)}</h3><div style="margin-top:8px">${payState(p.state)}</div></div><button class="x" id="dx" aria-label="Close">${I('close', 16)}</button></div>
+      el.innerHTML = `<div class="dh"><div><div class="sub">${j.ref}, payment</div><h3>${esc(j.title)}</h3><div style="margin-top:8px">${payState(j)}</div></div><button class="x" id="dx" aria-label="Close">${I('close', 16)}</button></div>
         <div class="db">
           <section><dl class="dl-grid"><dt>Customer</dt><dd>${esc(c.name)} <span class="muted">${esc(c.kind)}</span></dd><dt>Trade</dt><dd>${h ? `${esc(h.name)} <span class="muted">${esc(h.business)}</span>` : 'Not set'}</dd>
             <dt>Paid with</dt><dd>${esc(p.method)}</dd>${j.hourly ? `<dt>Hourly</dt><dd class="num">${gbp(j.hourly.rate)} an hour, ${j.hourly.hours} hours</dd>` : ''}
-            <dt>Booking</dt><dd class="num">${gbp(p.amount)}</dd><dt>ON SITE fee</dt><dd class="num">${gbp(p.fee)} <span class="muted">${p.state === 'refunded' ? 'not taken, refunded' : Math.round(TH.FEE_RATE * 100) + '%, placeholder rate'}</span></dd><dt>Trade payout</dt><dd class="num">${gbp(p.payout)}${p.state === 'refunded' ? ' <span class="muted">not paid, refunded</span>' : ''}</dd></dl></section>
+            <dt>Work value</dt><dd class="num">${gbp(p.amount)}${extras.length ? ' <span class="muted">including extra work</span>' : ''}</dd>
+            <dt>Customer paid</dt><dd class="num">${gbp(total)}${p.customerFee ? ` <span class="muted">including ${gbp(p.customerFee)} customer fee</span>` : ''}</dd>
+            <dt>ON SITE fee</dt><dd class="num">${gbp(p.fee)} <span class="muted">${p.state === 'refunded' ? 'not taken, refunded' : `${feeRateOf(p)}%, ${p.customerFee && p.tradeFee ? `${gbp(p.customerFee)} from the customer, ${gbp(p.tradeFee)} from the trade` : p.customerFee ? 'paid by the customer' : 'taken from the trade payout'}`}</span></dd>
+            <dt>Trade payout</dt><dd class="num">${gbp(p.payout)}${p.state === 'refunded' ? ' <span class="muted">not paid, refunded</span>' : p.partial ? ' <span class="muted">after the part refund</span>' : ''}</dd>
+            ${p.deposit ? `<dt>Deposit</dt><dd class="num">${gbp(p.deposit)} <span class="muted">${p.depositReleased ? 'released when work started' : p.state === 'refunded' ? 'refunded' : 'held until work starts'}</span></dd>` : ''}
+            ${back ? `<dt>Refunded</dt><dd class="num">${gbp(back)} <span class="muted">${p.partial ? 'part refund' : 'to ' + esc(p.method)}</span></dd>` : ''}
+            ${p.kept ? `<dt>Kept by trade</dt><dd class="num">${gbp(p.kept)} <span class="muted">late cancellation, ${Math.round(p.kept / p.amount * 100)}% of the work</span></dd>` : ''}</dl></section>
           <section><div class="lbl">Timeline</div>${payTimeline(j)}</section>
           <section><div class="lbl">Extra work</div>${extras.length ? `<div class="tl">${extras.map((x) => `<div>${I('plus', 16)}<div><div>${esc(x.text)}</div><div class="sub">Approved by ${esc(c.name)}</div></div><span class="num">${gbp(x.amount)}</span></div>`).join('')}</div>` : '<p class="muted" style="margin:0">No extra work added to this booking.</p>'}</section>
           ${acts}
@@ -733,7 +1081,7 @@
       const pj = $('#pjob', el); if (pj) pj.onclick = () => openDrawer('job', j.id);
       const pr = $('#prefund', el); if (pr) pr.onclick = () => { drawer.confirm = true; renderDrawer(); };
       const pn = $('#pno', el); if (pn) pn.onclick = () => { drawer.confirm = false; renderDrawer(); };
-      const py = $('#pyes', el); if (py) py.onclick = () => { drawer.confirm = false; const amt = gbp(p.amount); TH.refund(j.id, 'Jay Ferguson'); toast(`Refund of ${amt} issued on ${j.ref}`); };
+      const py = $('#pyes', el); if (py) py.onclick = () => { drawer.confirm = false; const amt = gbp(total); TH.refund(j.id, 'Jay Ferguson'); toast(`Refund of ${amt} issued on ${j.ref}`); };
     } else {
       const t = TH.trader(drawer.id); if (!t) return closeDrawer();
       const work = S().jobs.filter((j) => j.hiredId === t.id).sort((a, b) => (b.doneAt || b.postedAt) - (a.doneAt || a.postedAt));
@@ -742,9 +1090,10 @@
         <div class="db">
           <section><p style="margin:0;color:var(--text-2)">${esc(t.about)}</p></section>
           <section><dl class="dl-grid"><dt>Rating</dt><dd class="num">${ratingTxt(t)}</dd><dt>Jobs done</dt><dd class="num">${t.jobsDone}</dd><dt>Replies in</dt><dd>${t.status === 'verified' ? 'About ' + t.responseMins + ' min' : 'n/a'}</dd>
-            ${t.status === 'verified' ? `<dt>Availability</dt><dd>${esc(TH.availLabel(t))}</dd>` : ''}${t.tick ? `<dt>Tick</dt><dd>${tickTag(t)} <span class="muted">${t.tick === 'qualified' ? 'accreditation on file' : 'based on years in the trade'}</span></dd>` : ''}${t.business_type ? `<dt>Business</dt><dd>${esc(t.business_type)}</dd>` : ''}
+            ${t.status === 'verified' ? `<dt>Availability</dt><dd>${esc(TH.availLabel(t))}</dd>` : ''}${t.tick ? `<dt>Tick</dt><dd>${tickTag(t)} <span class="muted">${t.tick === 'qualified' ? 'accreditation on file' : 'based on years in the trade'}</span></dd>` : ''}${t.business_type ? `<dt>Business</dt><dd>${esc(t.business_type)}</dd>` : ''}${t.email ? `<dt>Email</dt><dd>${esc(t.email)}</dd>` : ''}
+            ${t.status === 'verified' ? `<dt>Reliability</dt><dd>${t.cancellations || 0} ${t.cancellations === 1 ? 'cancellation' : 'cancellations'}, ${t.noShows || 0} ${t.noShows === 1 ? 'no-show' : 'no-shows'}${t.repeatPct ? `<div class="sub">${t.repeatPct}% of customers book again</div>` : ''}</dd>` : ''}
             <dt>Day rate</dt><dd class="num">${TH.money(t.dayRate)}</dd><dt>In the trade</dt><dd>${t.years} years</dd><dt>Joined</dt><dd>${joined(t)}</dd>${earned ? `<dt>Earned here</dt><dd class="num">${TH.money(earned)} <span class="muted">no lead fees</span></dd>` : ''}</dl></section>
-          <section><div class="lbl">Checks</div>${t.docs.map((d) => `<div style="display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)">${I(d.status === 'approved' ? 'check' : d.status === 'rejected' ? 'close' : 'clock', 16)}<div><div>${esc(d.type)}</div><div class="sub">${esc(d.detail)}</div></div></div>`).join('')}</section>
+          <section><div class="lbl">Checks</div>${t.docs.map((d) => `<div style="display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)">${I(d.status === 'approved' ? 'check' : d.status === 'rejected' ? 'close' : d.status === 'missing' ? 'flag' : 'clock', 16)}<div><div>${esc(d.type)}${d.status === 'missing' ? ' <span class="miss">Missing</span>' : ''}</div><div class="sub">${esc(d.detail)}</div></div></div>`).join('')}</section>
           ${work.length ? `<section><div class="lbl">Work through ON SITE</div>${work.slice(0, 6).map((j) => `<div style="display:flex;gap:12px;padding:9px 0;border-top:1px solid var(--line)"><div style="flex:1"><div>${esc(j.title)}</div><div class="sub">${esc(TH.customer(j.customerId).name)}, ${esc(j.area)}</div></div><div style="text-align:right"><div class="num">${TH.money(j.agreed)}</div>${state(j.status)}</div></div>`).join('')}</section>` : ''}
           <section style="display:flex;gap:10px;flex-wrap:wrap">${t.status === 'pending' ? `<a class="btn primary" href="#verification" id="goverify">Review documents</a>`
             : t.status === 'verified' ? `<button class="btn" id="toggleon">${t.online ? 'Set offline' : 'Set online'}</button>` : ''}</section>
@@ -762,8 +1111,11 @@
     document.title = (view === 'overview' ? '' : v.label + ', ') + 'ON SITE HQ';
     renderNav(); renderMeta();
     const root = $('#view');
+    // keep the caret where it was when a live update redraws a view with a form in it
+    const ae = document.activeElement, fid = ae && ae.id && root.contains(ae) ? ae.id : null;
+    let sel = null; try { sel = fid && ae.selectionStart != null ? [ae.selectionStart, ae.selectionEnd] : null; } catch (e) { sel = null; }
     if (map && view !== 'overview') { map.remove(); map = null; }
-    const html = { overview: overviewHTML, verification: verificationHTML, jobs: jobsHTML, payments: paymentsHTML, trades: tradesHTML, reports: reportsHTML, areas: areasHTML, grow: growHTML }[view]();
+    const html = { overview: overviewHTML, verification: verificationHTML, jobs: jobsHTML, payments: paymentsHTML, metrics: metricsHTML, trades: tradesHTML, community: communityHTML, reports: reportsHTML, areas: areasHTML, grow: growHTML, settings: settingsHTML }[view]();
     if (view === 'overview' && map) { updateOverview(); return; }
     root.innerHTML = `<div class="view ${renderView.last === view ? 'still' : ''}">${html}</div>`;
     renderView.last = view;
@@ -778,6 +1130,10 @@
     if (view === 'verification') bindVerification();
     if (view === 'reports') bindReports();
     if (view === 'grow') bindGrow();
+    if (view === 'areas') bindAreas();
+    if (view === 'community') bindCommunity();
+    if (view === 'settings') bindSettings();
+    if (fid) { const el = document.getElementById(fid); if (el && el !== document.activeElement) { el.focus({ preventScroll: true }); if (sel) try { el.setSelectionRange(sel[0], sel[1]); } catch (e) { /* number inputs */ } } }
   }
   function refresh() {
     renderNav();
@@ -785,6 +1141,7 @@
     else if (view === 'jobs') renderJobRows();
     else if (view === 'trades') renderTradeRows();
     else if (view === 'payments') renderPayments();
+    else if (view === 'settings') refreshSettings();
     else renderView();
     renderDrawer();
   }

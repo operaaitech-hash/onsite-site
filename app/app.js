@@ -14,6 +14,7 @@
   const ME = () => S().me;
   const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
   const START = Date.now();
+  const SRC = (q.get('src') || '').replace(/[^a-z0-9-]/gi, '').slice(0, 30) || null;
 
   let mode = q.get('mode') === 'trade' ? 'trade' : q.get('mode') === 'customer' ? 'customer' : (store('th-mode') || 'customer');
   const ui = { homeFilter: 'all', sel: null, jobsSeg: 'active', feedView: 'list', feedRadius: 10, feedScope: 'mine', workSeg: 'applied' };
@@ -171,6 +172,7 @@
     setTimeout(() => { c.innerHTML = ''; }, 2400);
   }
   function go(link) {
+    if (link && link.post) return push('community', { open: link.post });
     if (!link || !link.job) return;
     const j = TH.job(link.job); if (!j) return;
     if (link.chat) return push('chat', { jobId: j.id, traderId: link.chat });
@@ -191,7 +193,9 @@
     if (j.status === 'hired') return ['live', 'Booked with ' + first(t.name) + ', ' + TH.dayLabel(j.scheduledFor) + ' ' + TH.clock(j.scheduledFor)];
     if (j.status === 'onway') return ['live', first(t.name) + ' is on the way'];
     if (j.status === 'started') return ['live', 'Work in progress'];
-    if (j.status === 'done') return ['done', j.review ? 'Completed, you gave ' + j.review.stars + ' stars' : 'Finished, leave a review'];
+    if (j.status === 'done') return ['done', j.review ? 'Completed, you gave ' + j.review.stars + ' stars' : j.pay && j.pay.state === 'held' ? 'Finished, release the payment' : 'Finished, leave a review'];
+    if (j.status === 'cancelled') return ['done', 'Cancelled' + (j.pay && j.pay.refundAmount ? ', ' + TH.money(j.pay.refundAmount) + ' refunded' : '')];
+    if (j.status === 'expired') return ['done', 'Expired with no booking'];
     return ['done', j.status];
   }
   function custJobRow(j) {
@@ -237,8 +241,8 @@
     ['Joe H.', 5, 'Really knows his stuff. Explained everything and gave us options.'],
   ];
   function reviewsFor(t) {
-    const real = S().jobs.filter((j) => j.hiredId === t.id && j.review).sort((a, b) => b.review.at - a.review.at)
-      .map((j) => [shortName(TH.customer(j.customerId).name), j.review.stars, j.review.text, TH.ago(j.review.at)]);
+    const real = S().jobs.filter((j) => j.hiredId === t.id && j.review && !j.review.hidden).sort((a, b) => b.review.at - a.review.at)
+      .map((j) => [shortName(TH.customer(j.customerId).name), j.review.stars, j.review.text, TH.ago(j.review.at), j.review.reply]);
     const extra = t.reviews ? REVIEW_BANK.slice(0, Math.max(0, 3 - real.length)).map((r, i) => r.concat([(i + 2) + ' weeks ago'])) : [];
     return real.concat(extra);
   }
@@ -344,7 +348,7 @@
   SCREENS.jobs = {
     render() {
       const mine = S().jobs.filter((j) => j.customerId === ME().customerId);
-      const act = mine.filter((j) => j.status !== 'done' || !j.review), past = mine.filter((j) => j.status === 'done' && j.review);
+      const act = mine.filter((j) => (j.status !== 'done' || !j.review) && j.status !== 'cancelled'), past = mine.filter((j) => (j.status === 'done' && j.review) || j.status === 'cancelled');
       const list = ui.jobsSeg === 'active' ? act : past;
       return '<div class="top"><div class="grow"><h1>My jobs</h1></div>' + bell('customer') + '<button class="ib" data-act="post" style="background:var(--hi);color:var(--hi-ink)">' + I('plus', 20) + '</button></div>' +
         '<div class="pad" style="margin-bottom:6px"><div class="seg"><button class="' + (ui.jobsSeg === 'active' ? 'on' : '') + '" data-act="jseg" data-id="active">Active (' + act.length + ')</button><button class="' + (ui.jobsSeg === 'past' ? 'on' : '') + '" data-act="jseg" data-id="past">Completed (' + past.length + ')</button></div></div>' +
@@ -359,7 +363,12 @@
       const j = TH.job(p.id); if (!j) return '';
       const [cls, text] = custStatus(j);
       let body = '';
-      if (j.status === 'open') {
+      if (j.status === 'expired') {
+        body = '<div class="card" style="margin-top:16px"><b style="font-weight:600">No one was booked</b><p class="muted sm" style="margin-top:4px">Jobs come down after ' + TH.settings().jobExpiryDays + ' days so trades only see work that\'s still wanted. Repost it and it goes back out to everyone nearby.</p><button class="btn hi block" style="margin-top:14px" data-act="repost" data-job="' + j.id + '">' + I('refresh', 18) + 'Repost this job</button></div>';
+      } else if (j.status === 'cancelled') {
+        body = '<div class="card" style="margin-top:16px"><b style="font-weight:600">Booking cancelled</b><p class="muted sm" style="margin-top:4px">' + (j.cancel && j.cancel.by === 'customer' ? 'You cancelled' : 'The trade cancelled') + ' ' + TH.ago(j.cancel ? j.cancel.at : Date.now()).toLowerCase() + (j.cancel && j.cancel.reason ? '. Reason: ' + esc(j.cancel.reason) : '') + '.</p></div>' + payCard(j, 'c') +
+          '<button class="btn hi block" style="margin-top:14px" data-act="repost" data-job="' + j.id + '">Post it again</button>';
+      } else if (j.status === 'open') {
         const apps = j.applications.slice().sort((a, b) => (b.status === 'shortlisted') - (a.status === 'shortlisted') || a.at - b.at);
         const near = S().traders.filter((t) => t.trade === j.trade && t.status === 'verified' && TH.miles(t.pos, j.pos) < 12).length;
         const shareText = (j.dayRate ? TH.trade(j.trade).name + ' needed, ' + j.area + ', ' + whenLabel(j).toLowerCase() + ', ' + TH.money(j.dayRate) + ' a day.' : j.title + ' in ' + j.area + '.') + ' Apply free on ON SITE: onsitetrades.app/j/' + j.ref;
@@ -375,16 +384,17 @@
           (j.status !== 'done' && j.scheduledFor ? '<div class="row" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)">' + I('clock', 18, 'muted') + '<span class="grow">' + TH.dayLabel(j.scheduledFor) + ' at ' + TH.clock(j.scheduledFor) + '</span></div>' : '') +
           '<div class="row" style="margin-top:14px;gap:8px"><button class="btn dk sm" style="flex:1" data-go="chat" data-job="' + j.id + '" data-t="' + t.id + '">' + I('chat', 17) + 'Message</button><button class="btn dk sm" style="flex:1" data-act="call" data-t="' + t.id + '">' + I('phone', 17) + 'Call</button></div></div>';
         body += payCard(j, 'c');
-        if (j.pay && j.pay.state === 'held') body += '<button class="btn ' + (j.status === 'done' ? 'hi' : 'line') + ' block" style="margin-top:12px" data-act="release" data-job="' + j.id + '">' + (j.status === 'done' ? 'Job done? Release ' + TH.money(j.pay.amount) : 'Mark it finished and release ' + TH.money(j.pay.amount)) + '</button>';
+        if (j.pay && j.pay.state === 'held') body += '<button class="btn ' + (j.status === 'done' ? 'hi' : 'line') + ' block" style="margin-top:12px" data-act="release" data-job="' + j.id + '">' + (j.status === 'done' ? 'Job done? Release ' + TH.money(j.pay.total) : 'Mark it finished and release ' + TH.money(j.pay.total)) + '</button>';
         else if (j.status !== 'done') body += '<button class="btn line block" style="margin-top:12px" data-act="cdone" data-job="' + j.id + '">Mark the job as finished</button>';
-        body += '<button class="btn block" style="margin-top:6px;color:var(--muted)" data-act="report" data-job="' + j.id + '">' + I('flag', 16) + 'Report a problem</button>';
+        if (['hired', 'onway'].includes(j.status)) body += '<button class="btn block" style="margin-top:6px;color:var(--muted)" data-act="cancelask" data-job="' + j.id + '">Cancel booking</button>';
+        body += '<button class="btn block" style="margin-top:2px;color:var(--muted)" data-act="report" data-job="' + j.id + '">' + I('flag', 16) + 'Report a problem</button>';
         if (j.status === 'done' && !j.review && !(j.pay && j.pay.state === 'held')) body += '<div class="card" style="margin-top:14px;text-align:center"><h3 style="font-size:19px">How did ' + esc(first(t.name)) + ' do?</h3><p class="muted sm" style="margin-top:4px">Your review helps other people hire with confidence.</p><div class="rstars" id="rstars">' + [1, 2, 3, 4, 5].map((n) => '<button data-act="rstar" data-n="' + n + '">' + I('star', 34) + '</button>').join('') + '</div><label class="fld" style="margin-top:4px;text-align:left"><textarea id="rtext" placeholder="What went well?" style="min-height:80px"></textarea></label><button class="btn hi block" style="margin-top:12px" data-act="review" data-job="' + j.id + '" disabled id="rsend">Post review</button></div>';
         if (j.review) body += '<div class="card" style="margin-top:14px"><div class="row"><b class="grow" style="font-weight:600">Your review</b><span class="stars">' + '★★★★★'.slice(0, j.review.stars).split('').map(() => I('star', 15)).join('') + '</span></div><p class="t2" style="margin-top:8px;font-size:14px">' + esc(j.review.text) + '</p></div>';
       }
       return '<div class="nav"><button class="ib" data-act="back">' + I('back', 20) + '</button><div class="t">' + esc(j.ref) + '</div><button class="ib ghost">' + I('settings', 19) + '</button></div>' +
         '<div class="scroll"><div class="pad"><div class="row" style="gap:10px;margin:6px 0 12px">' + tic(j.trade, 's') + '<span class="muted sm">' + esc(TH.trade(j.trade).name) + '</span></div>' +
         '<h1 style="font-size:26px">' + esc(j.title) + '</h1><div class="status ' + cls + '" style="margin:10px 0 18px"><i></i>' + esc(text) + '</div>' +
-        (j.status === 'open'
+        (j.status === 'open' || j.status === 'expired' || (j.status === 'cancelled' && !j.agreed)
           ? '<div class="kv"><div><span>' + (j.hourly ? 'Pay' : j.dayRate ? 'Day rate' : 'Budget') + '</span><b>' + esc(TH.priceLabel(j)) + '</b></div><div><span>When</span><b>' + esc(whenLabel(j)) + '</b></div><div><span>Where</span><b>' + esc(j.area + ', ' + j.postcode.split(' ')[0]) + '</b></div><div><span>Posted</span><b>' + TH.ago(j.postedAt) + '</b></div></div>'
           : '<div class="kv"><div><span>' + (j.status === 'done' ? 'Finished' : 'Booked for') + '</span><b>' + esc(j.status === 'done' ? TH.dayLabel(j.doneAt || Date.now()) : TH.dayLabel(j.scheduledFor) + ', ' + TH.clock(j.scheduledFor)) + '</b></div><div><span>Agreed</span><b>' + TH.money(j.agreed) + (j.dayRate ? ' a day' : '') + '</b></div><div><span>Where</span><b>' + esc(j.area + ', ' + j.postcode.split(' ')[0]) + '</b></div><div><span>Reference</span><b>' + esc(j.ref) + '</b></div></div>') +
         (j.desc ? '<p class="t2" style="margin-top:14px;font-size:14.5px">' + esc(j.desc) + '</p>' : '') +
@@ -398,12 +408,18 @@
   function payCard(j, side) {
     const p = j.pay; if (!p) return '';
     const [cls, label] = payState(p);
+    const extras = (j.extras || []).reduce((a, x) => a + x.amount, 0);
+    const pct = Math.round((p.fee / Math.max(1, p.amount)) * 100);
     const rows = side === 'c'
-      ? [['Booking', TH.money(p.amount - (j.extras || []).reduce((a, x) => a + x.amount, 0))]].concat((j.extras || []).map((x) => ['Extra: ' + x.text, TH.money(x.amount)])).concat([['Paid with', p.method]])
-      : [['Booking total', TH.money(p.amount)], ['ON SITE fee (' + Math.round(TH.FEE_RATE * 100) + '%)', '-' + TH.money(p.fee)], ['You receive', TH.money(p.payout)]];
-    return '<div class="card paycard" style="margin-top:14px"><div class="row"><div class="tic s">' + I('pound', 17) + '</div><div class="grow"><b style="font-weight:600">Payment</b><div class="pstate ' + cls + '"><i></i>' + label + '</div></div><div class="q" style="font-family:var(--display);font-weight:700;font-size:20px">' + TH.money(side === 'c' ? p.amount : p.payout) + '</div></div>' +
-      '<div class="plines">' + rows.map(([k, v]) => '<div><span>' + esc(k) + '</span><b>' + esc(v) + '</b></div>').join('') + '</div>' +
-      '<p class="muted xs" style="margin-top:10px">' + (p.state === 'held' ? (side === 'c' ? 'Held by ON SITE. Released to ' + esc(first(TH.trader(j.hiredId).name)) + ' when you confirm the work is done.' : 'Held by ON SITE. Paid to you when the job is signed off.') : p.state === 'refunded' ? 'Refunded to the card it was paid with.' : side === 'c' ? 'Receipt saved to your account.' : 'Paid to your bank account.') + '</p>' +
+      ? [['Booking', TH.money(p.amount - extras)]].concat((j.extras || []).map((x) => ['Extra: ' + x.text, TH.money(x.amount)])).concat(p.customerFee ? [['ON SITE fee', TH.money(p.customerFee)]] : []).concat(p.deposit ? [['Deposit paid at booking', TH.money(p.deposit)], ['Balance at sign-off', TH.money(p.total - p.deposit)]] : []).concat([['Paid with', p.method]])
+      : [['Booking total', TH.money(p.amount)]].concat(p.tradeFee ? [['ON SITE fee (' + pct + '%)', '-' + TH.money(p.tradeFee)]] : [['ON SITE fee', 'Paid by the customer']]).concat(p.deposit ? [['Deposit', TH.money(p.deposit) + (p.depositReleased ? ', paid to you' : ', released when you start')]] : []).concat([['You receive', TH.money(p.payout)]]);
+    if (p.state === 'refunded') rows.push(['Refunded', TH.money(p.refundAmount != null ? p.refundAmount : p.total)]);
+    if (p.kept) rows.push([side === 'c' ? 'Kept by the trade (late cancellation)' : 'You keep (late cancellation)', TH.money(p.kept)]);
+    if (p.partial) rows.push(['Part refund', TH.money(p.refundAmount)]);
+    const msg = p.state === 'held' ? (side === 'c' ? 'Held by ON SITE. Released to ' + esc(first(TH.trader(j.hiredId).name)) + ' when you confirm the work is done.' : 'Held by ON SITE. Paid to you when the job is signed off.') : p.state === 'refunded' ? 'Refunded to the card it was paid with.' : side === 'c' ? 'Receipt saved to your account.' : 'Paid to your bank account.';
+    return '<div class="card paycard" style="margin-top:14px"><div class="row"><div class="tic s">' + I('pound', 17) + '</div><div class="grow"><b style="font-weight:600">Payment</b><div class="pstate ' + cls + '"><i></i>' + label + '</div></div><div class="q" style="font-family:var(--display);font-weight:700;font-size:20px">' + TH.money(side === 'c' ? p.total : p.payout) + '</div></div>' +
+      '<div class="plines">' + rows.map(([a, b]) => '<div><span>' + esc(a) + '</span><b>' + esc(b) + '</b></div>').join('') + '</div>' +
+      '<p class="muted xs" style="margin-top:10px">' + msg + '</p>' +
       '<button class="linkbtn" data-act="receipt" data-job="' + j.id + '">' + I('receipt', 15) + 'View receipt</button></div>';
   }
 
@@ -415,11 +431,13 @@
       const revs = reviewsFor(t);
       const own = mode === 'trade';
       return '<div class="nav"><button class="ib" data-act="back">' + I('back', 20) + '</button><div class="t"></div><button class="ib ghost">' + I('send', 19) + '</button></div>' +
-        '<div class="scroll"><div class="phero">' + av(t.name, t.tone, 'lg', t.online) + '<h1>' + esc(t.name) + '</h1><div class="muted" style="margin-top:4px">' + esc(TH.trade(t.trade).name) + ', ' + esc(t.business) + '</div>' +
+        '<div class="scroll"><div class="phero">' + (!own ? '<button class="ib savebtn' + ((S().saved || []).includes(t.id) ? ' on' : '') + '" data-act="savetrade" data-t="' + t.id + '" aria-label="Save">' + I('star', 19) + '</button>' : '') + av(t.name, t.tone, 'lg', t.online) + '<h1>' + esc(t.name) + '</h1><div class="muted" style="margin-top:4px">' + esc(TH.trade(t.trade).name) + ', ' + esc(t.business) + '</div>' +
         '<div class="row" style="justify-content:center;gap:14px;margin-top:10px">' + stars(t.rating, t.reviews) + tick(t) + '</div>' +
         '<div class="muted sm" style="margin-top:8px">' + esc(TH.availLabel(t)) + '</div>' +
         (t.founding ? '<div style="margin-top:10px">' + founding(t, true) + '</div>' : '') +
         '<div class="figs"><div><b>' + t.jobsDone + '</b><span>Jobs done</span></div><div><b>' + t.years + ' yrs</b><span>In the trade</span></div><div><b>' + t.responseMins + ' min</b><span>Replies in</span></div></div></div>' +
+        '<div class="pad"><div class="h2">Track record</div><div class="kv rel"><div><span>Turned up</span><b>' + (t.jobsDone ? Math.round(100 * t.jobsDone / (t.jobsDone + (t.noShows || 0))) + '% of bookings' : 'No bookings yet') + '</b></div><div><span>Cancelled by them</span><b>' + (t.cancellations || 0) + '</b></div><div><span>Repeat customers</span><b>' + (t.repeatPct || 0) + '%</b></div><div><span>Last job</span><b>' + (function () { const l = S().jobs.filter((x) => x.hiredId === t.id && x.doneAt).sort((a, b) => b.doneAt - a.doneAt)[0]; return l ? TH.ago(l.doneAt) : 'Not yet'; })() + '</b></div></div>' +
+        ((t.gallery || []).length ? '<div class="h2">Recent work<small>' + t.gallery.length + ' photos</small></div><div class="photos">' + t.gallery.map((u) => '<div class="ph" style="background-image:url(' + u + ')"></div>').join('') + '</div>' : '') + '</div>' +
         '<div class="pad"><div class="h2">What we checked</div><div class="list">' +
         t.docs.map((d) => '<div class="check">' + I(d.status === 'approved' ? 'shield' : 'clock', 20) + '<div><b>' + esc(d.type === 'Accreditation' ? d.detail : d.type === 'Photo ID' ? 'Identity checked' : 'Insurance checked') + '</b><span>' + esc(d.type === 'Accreditation' ? 'Membership confirmed with the scheme. Earns the blue Qualified tick.' : d.detail) + '</span></div></div>').join('') +
         '<div class="check">' + I('briefcase', 20) + '<div><b>' + esc(t.business_type || 'Sole trader') + '</b><span>' + (t.business_type === 'Limited company' ? 'Checked against Companies House' : 'Trading name and address checked') + '</span></div></div>' +
@@ -429,7 +447,7 @@
         '<div class="h2">About</div><p class="t2" style="font-size:14.5px">' + esc(t.about) + '</p>' +
         (t.dayRate ? '<p class="muted sm" style="margin-top:10px">Day rate from ' + TH.money(t.dayRate) + '</p>' : '') +
         '<div class="h2">Reviews<small>' + t.reviews + ' total</small></div><div class="list">' +
-        (revs.length ? revs.map((r) => '<div class="rev"><div class="row"><b class="grow" style="font-weight:600">' + esc(r[0]) + '</b><span class="stars">' + Array.from({ length: r[1] }, () => I('star', 13)).join('') + '</span></div><p>' + esc(r[2]) + '</p><div class="muted xs" style="margin-top:6px">' + esc(r[3]) + ' · Booked and paid through ON SITE</div></div>').join('') : '<p class="muted sm" style="padding:10px 0">No reviews yet.</p>') +
+        (revs.length ? revs.map((r) => '<div class="rev"><div class="row"><b class="grow" style="font-weight:600">' + esc(r[0]) + '</b><span class="stars">' + Array.from({ length: r[1] }, () => I('star', 13)).join('') + '</span></div><p>' + esc(r[2]) + '</p><div class="muted xs" style="margin-top:6px">' + esc(r[3]) + ' · Booked and paid through ON SITE</div>' + (r[4] ? '<div class="reply"><b>' + esc(first(t.name)) + ' replied</b><p>' + esc(r[4].text) + '</p></div>' : '') + '</div>').join('') : '<p class="muted sm" style="padding:10px 0">No reviews yet.</p>') +
         '</div><p class="muted xs" style="margin-top:10px">Only people who booked and paid through ON SITE can leave a review. No-shows and problems can be reported on any booking.</p></div></div>' +
         (own ? (t.id !== ME().traderId ? '<div class="bottombar">' + (inTeam(t.id) ? '<button class="btn dk" disabled>' + I('check', 18) + 'In My Team</button>' : '<button class="btn dk" data-act="teamadd" data-t="' + t.id + '">' + I('team', 18) + 'Add to My Team</button>') + '<button class="btn hi" data-act="crewbook" data-t="' + t.id + '">Book ' + esc(first(t.name)) + '</button></div>' : '') : '<div class="bottombar">' + (app && j.status === 'open'
           ? '<button class="btn dk" data-go="chat" data-job="' + j.id + '" data-t="' + t.id + '">Message</button><button class="btn hi" data-act="hire" data-job="' + j.id + '" data-t="' + t.id + '">Hire for ' + TH.money(app.quote) + '</button>'
@@ -505,7 +523,7 @@
       return '<div class="top"><div class="grow"><h1>Account</h1></div></div><div class="scroll"><div class="pad">' +
         '<div class="row" style="padding:6px 0 18px">' + av(c.name, '#33302A', 'lg') + '<div><h2 style="font-size:22px">' + esc(c.name) + '</h2><div class="muted sm">' + esc(c.kind + ', ' + c.area + ' ' + c.postcode.split(' ')[0]) + '</div><div class="meta" style="margin-top:6px">' + custRating(c) + '</div></div></div>' +
         '<button class="card row" data-act="mode" data-mode="trade" style="width:100%;text-align:left">' + TH_MARK(40) + '<div class="grow"><b style="font-weight:600">Open the trade app</b><div class="muted sm">See ON SITE as Dan, a local electrician</div></div>' + I('next', 18, 'muted') + '</button>' +
-        '<div class="list" style="margin-top:12px">' + [['send', 'Know a good trade? Invite them', 'invite'], ['bell', 'Notifications', 'notes'], ['star', 'Saved trades'], ['home', 'My addresses'], ['shield', 'How we check trades'], ['chat', 'Help and support'], ['doc', 'Terms and privacy']].map(([ic, l, act]) => '<button class="mrow" ' + (act ? 'data-act="' + act + '"' : '') + '>' + I(ic, 20) + '<span class="grow">' + l + '</span>' + I('next', 17) + '</button>').join('') +
+        '<div class="list" style="margin-top:12px">' + [['send', 'Know a good trade? Invite them', 'invite'], ['bell', 'Notifications', 'notes'], ['star', 'Saved trades (' + (S().saved || []).length + ')', 'saved'], ['home', 'My addresses', 'addresses'], ['receipt', 'Payments and receipts', 'mypays'], ['shield', 'How we check trades', 'howcheck'], ['chat', 'Help and support', 'support'], ['doc', 'Terms and privacy', 'terms'], ['hammer', 'Work in the trades? Join ON SITE', 'join']].map(([ic, l, act]) => '<button class="mrow" ' + (act ? 'data-act="' + act + '"' : '') + '>' + I(ic, 20) + '<span class="grow">' + l + '</span>' + I('next', 17) + '</button>').join('') +
         '<button class="mrow" data-act="ideas">' + I('sparkle', 20) + '<span class="grow">Suggest a feature</span>' + I('next', 17) + '</button>' +
         '<button class="mrow" data-act="reset">' + I('refresh', 20) + '<span class="grow">Restart the demo</span></button></div>' +
         '<div class="brandfoot">' + TH_WORDMARK(22) + '<p class="muted xs">Built for the trade. Version 1.0</p></div></div></div>';
@@ -518,12 +536,12 @@
     modal: true, static: true,
     render(p) {
       const T = mode === 'trade';
-      pf = { T, step: p.trade ? 1 : 0, trade: p.trade || null, invite: p.invite || null, title: '', desc: '', photos: [], when: null, budget: null, startLabel: null, startDays: 0, duration: null, dayRate: p.trade === 'labourer' ? 140 : 220, basis: 'day', hourRate: 30, hours: 4, teamFirst: !!p.team };
+      pf = { cbasis: 'quote', chRate: 35, chHours: 2, addr: 0, T, step: p.trade ? 1 : 0, trade: p.trade || null, invite: p.invite || null, title: '', desc: '', photos: [], when: null, budget: null, startLabel: null, startDays: 0, duration: null, dayRate: p.trade === 'labourer' ? 140 : 220, basis: 'day', hourRate: 30, hours: 4, teamFirst: !!p.team };
       const startOpts = [['Tomorrow', 1], ['The day after', 2], ['Next Monday', ((8 - new Date().getDay()) % 7) || 7], ['Flexible', 0]];
       return '<div class="nav"><button class="ib" data-act="pback">' + I('back', 20) + '</button><div class="t">Post a job</div><button class="ib" data-act="back">' + I('close', 19) + '</button></div>' +
         '<div class="prog"><i id="pbar"></i></div><div class="steps">' +
         '<div class="step" data-s="0"><h2>' + (T ? 'Who do you need?' : 'What do you need?') + '</h2><p class="muted">' + (T ? 'Short on hands? Post it and let local trades come to you. Free.' : 'Pick the trade. You can post as many jobs as you like, free.') + '</p><div class="tgrid">' +
-        (T ? [TH.trade('labourer')].concat(TH.TRADES.filter((t) => t.id !== 'labourer')) : TH.TRADES).map((t) => '<button data-act="ptrade" data-id="' + t.id + '">' + I(t.icon, 26) + esc(t.name) + '</button>').join('') + '</div></div>' +
+        (T ? [TH.trade('labourer')].concat(TH.tradesOn().filter((t) => t.id !== 'labourer')) : TH.tradesOn()).map((t) => '<button data-act="ptrade" data-id="' + t.id + '">' + I(t.icon, 26) + esc(t.name) + '</button>').join('') + '</div></div>' +
         '<div class="step" data-s="1"><h2>Tell them about it</h2><p class="muted" id="ptradeName"></p>' +
         '<label class="fld"><span>Job title</span><input id="ptitle" maxlength="70" placeholder="e.g. Two sockets need moving"></label>' +
         '<div class="fld"><span>Details</span><div class="voice" id="pvoice"><button class="mic" data-act="voice" aria-label="Describe it out loud">' + I('mic', 22) + '</button><div class="grow"><b id="pvl">Say it instead of typing</b><div class="wave" id="pwave">' + Array.from({ length: 22 }, (_, i) => '<i style="animation-delay:' + (i * 0.06) + 's"></i>').join('') + '</div><span id="pvs">Tap the mic and describe the job</span></div></div>' +
@@ -538,18 +556,24 @@
           '<div class="fld"><span>Repeat</span><div class="sgrid">' + [['once', 'Just this once'], ['weekly', 'Every week']].map(([v, l]) => '<button class="chip" style="background:var(--panel)" data-act="prepeat" data-v="' + v + '">' + l + '</button>').join('') + '</div></div></div>'
         : '<div class="step" data-s="2"><h2>When and how much?</h2><p class="muted">A rough idea helps trades give you a fair price.</p>' +
         '<div class="fld"><span>When do you need it?</span><div class="opts" id="pwhen">' + TH.WHEN.map((w) => '<button class="opt" data-act="pwhen" data-v="' + esc(w) + '">' + esc(w) + '<i></i></button>').join('') + '</div></div>' +
-        '<div class="fld"><span>Budget</span><div class="opts" id="pbudget">' + TH.BUDGETS.map((w) => '<button class="opt" data-act="pbudget" data-v="' + esc(w) + '">' + esc(w) + '<i></i></button>').join('') + '</div></div></div>') +
+        '<div class="fld"><span>How do you want to pay?</span><div class="sgrid"><button class="chip" data-act="cbasis" data-v="quote">Get quotes</button><button class="chip" data-act="cbasis" data-v="hour">By the hour</button></div></div>' +
+        '<div class="fld" id="cbud"><span>Budget</span><div class="opts" id="pbudget">' + TH.BUDGETS.map((w) => '<button class="opt" data-act="pbudget" data-v="' + esc(w) + '">' + esc(w) + '<i></i></button>').join('') + '</div></div>' +
+        '<div class="fld" id="chour" style="display:none"><span>Rate you\'ll pay and expected hours</span><div class="sgrid"><div class="money"><input id="chr" inputmode="numeric" value="35"></div><div class="money hrs"><input id="chh" inputmode="numeric" value="2"></div></div><p class="muted xs" style="margin-top:6px">Trades can offer their own hourly rate. Extra time is only added if you approve it.</p></div>' +
+        '<div class="fld"><span>Where</span><div class="opts" id="paddr">' + (meCustomer().addresses || []).map((a, i) => '<button class="opt" data-act="paddr" data-i="' + i + '"><span>' + esc(a.label) + '<small class="muted" style="display:block;font-weight:500;font-size:12px">' + esc(a.line + ', ' + a.postcode) + '</small></span><i></i></button>').join('') + '</div></div></div>') +
         '<div class="step" data-s="3"><h2>Ready to post</h2><p class="muted">Check it over. Trades nearby will see it straight away.</p><div class="sum" id="psum"></div>' +
         (T ? '<button class="ftrow" data-act="pteam" id="pteam"><div class="grow"><b>Send to My Team first</b><span>They get 30 minutes before it goes to everyone nearby</span></div><span class="tog sm"></span></button>' : '') +
         '<div class="note">' + I('shield', 18) + '<span>Only verified, insured trades can apply. Trades see an approximate area. Your exact address is shared only with the trade you book, and you pay through ON SITE when you book.</span></div></div>' +
         '</div><div class="bottombar"><button class="btn hi" id="pnext" data-act="pnext">Continue</button></div>';
     },
-    mount(el) {
+    mount(el, p) {
+      if (p && p.title) { $('#ptitle', el).value = p.title; pf.title = p.title; pf.desc = p.title; $('#pdesc', el).value = p.title; pf.fromPost = p.fromPost; }
       $('#ptitle', el).addEventListener('input', (e) => { pf.title = e.target.value; postSync(el); });
       $('#pdesc', el).addEventListener('input', (e) => { pf.desc = e.target.value; });
       $('#pfile', el).addEventListener('change', (e) => addPhotos(el, e.target.files));
       const pr = $('#prate', el); pr && pr.addEventListener('input', (e) => { pf.dayRate = parseInt(e.target.value.replace(/[^0-9]/g, ''), 10) || 0; postSync(el); });
       const ph = $('#phr', el); ph && ph.addEventListener('input', (e) => { pf.hourRate = parseInt(e.target.value.replace(/[^0-9]/g, ''), 10) || 0; postSync(el); });
+      const chr = $('#chr', el); chr && chr.addEventListener('input', (e) => { pf.chRate = parseInt(e.target.value.replace(/[^0-9]/g, ''), 10) || 0; postSync(el); });
+      const chh = $('#chh', el); chh && chh.addEventListener('input', (e) => { pf.chHours = parseInt(e.target.value.replace(/[^0-9]/g, ''), 10) || 0; postSync(el); });
       const phh = $('#phh', el); phh && phh.addEventListener('input', (e) => { pf.hours = parseInt(e.target.value.replace(/[^0-9]/g, ''), 10) || 0; postSync(el); });
       postSync(el, true);
     },
@@ -564,17 +588,20 @@
     $$('[data-act=pdur]', el).forEach((b) => b.classList.toggle('on', b.dataset.v === pf.duration));
     $$('[data-act=paybasis]', el).forEach((b) => { const on = b.dataset.v === pf.basis; b.classList.toggle('on', on); b.style.background = on ? '' : 'var(--panel)'; });
     if ($('#fday', el)) { $('#fday', el).style.display = pf.basis === 'hour' ? 'none' : ''; $('#fhour', el).style.display = pf.basis === 'hour' ? '' : 'none'; }
+    $$('[data-act=cbasis]', el).forEach((b) => { const on = b.dataset.v === pf.cbasis; b.classList.toggle('on', on); b.style.background = on ? '' : 'var(--panel)'; });
+    $$('[data-act=paddr]', el).forEach((b) => b.classList.toggle('on', +b.dataset.i === pf.addr));
+    if ($('#cbud', el)) { $('#cbud', el).style.display = pf.cbasis === 'hour' ? 'none' : ''; $('#chour', el).style.display = pf.cbasis === 'hour' ? '' : 'none'; }
     if ($('#pteam', el)) $('.tog', $('#pteam', el)).classList.toggle('on', !!pf.teamFirst);
     $$('[data-act=pstart]', el).forEach((b) => { const on = b.dataset.v === pf.startLabel; b.classList.toggle('on', on); b.style.background = on ? '' : 'var(--panel)'; });
     if (pf.trade) { $('#ptradeName', el).textContent = TH.trade(pf.trade).name + (pf.invite ? ', ' + first(TH.trader(pf.invite).name) + ' will be asked first' : ''); $('#ptitle', el).placeholder = PLACEHOLDER[pf.trade] || 'e.g. What needs doing'; }
-    const ok = [!!pf.trade, pf.title.trim().length > 3, pf.T ? (!!pf.startLabel && (pf.basis === 'hour' ? pf.hourRate > 0 && pf.hours > 0 : !!pf.duration && pf.dayRate > 0)) : (!!pf.when && !!pf.budget), true][pf.step];
+    const ok = [!!pf.trade, pf.title.trim().length > 3, pf.T ? (!!pf.startLabel && (pf.basis === 'hour' ? pf.hourRate > 0 && pf.hours > 0 : !!pf.duration && pf.dayRate > 0)) : (!!pf.when && (pf.cbasis === 'hour' ? pf.chRate > 0 && pf.chHours > 0 : !!pf.budget)), true][pf.step];
     const nx = $('#pnext', el); nx.disabled = !ok;
     nx.innerHTML = pf.step === 3 ? I('send', 19) + 'Post job' : 'Continue';
     $('.bottombar', el).style.display = pf.step === 0 ? 'none' : '';
     if (pf.step === 3) {
       const c = meCustomer();
       $('#psum', el).innerHTML = (pf.T ? [['Trade', TH.trade(pf.trade).name], ['Job', pf.title], ['Start', pf.startLabel]].concat(pf.basis === 'hour' ? [['Pay', TH.money(pf.hourRate) + ' an hour, about ' + pf.hours + ' hours']] : [['Duration', pf.duration], ['Day rate', TH.money(pf.dayRate)]]).concat([['Repeat', pf.repeat === 'weekly' ? 'Every week' : 'Just this once'], ['Send to', pf.teamFirst ? 'My Team first' : 'Everyone nearby'], ['Where', c.area + ', ' + c.postcode.split(' ')[0] + ' (approximate)']])
-        : [['Trade', TH.trade(pf.trade).name], ['Job', pf.title], ['When', pf.when], ['Budget', pf.budget], ['Where', c.area + ', ' + c.postcode], ['Photos', pf.photos.length ? pf.photos.length + ' added' : 'None']])
+        : [['Trade', TH.trade(pf.trade).name], ['Job', pf.title], ['When', pf.when], pf.cbasis === 'hour' ? ['Pay', TH.money(pf.chRate) + ' an hour, about ' + pf.chHours + ' hours'] : ['Budget', pf.budget], ['Where', (function () { const a = (c.addresses || [])[pf.addr]; return a ? a.label + ', ' + a.postcode : c.area + ', ' + c.postcode; })()], ['Photos', pf.photos.length ? pf.photos.length + ' added' : 'None']])
         .map(([k, v]) => '<div class="item"><span class="muted sm" style="width:72px">' + k + '</span><b class="grow" style="font-weight:600;font-size:14.5px">' + esc(v) + '</b></div>').join('');
       $('#psum', el).classList.add('list');
     }
@@ -628,10 +655,15 @@
     });
   }
   function postSubmit(el) {
+    if (!TH.areaOpen(meCustomer().area) && !pf.waitOk) {
+      openSheet('<h2>Not open in ' + esc(meCustomer().area) + ' yet</h2><p class="muted sm" style="margin-top:6px">We open one area at a time so there are enough checked trades to answer every job. Join the waiting list and we\'ll send your job out the day we open near you.</p><button class="btn hi block" style="margin-top:18px" data-act="waitlist">Join the waiting list</button>');
+      return;
+    }
     const startAt = pf.startDays ? (() => { const d = new Date(); d.setHours(8, 0, 0, 0); d.setDate(d.getDate() + pf.startDays); return d.getTime(); })() : null;
     const j = pf.T
       ? TH.postJob({ customerId: myPosterId(), trade: pf.trade, title: pf.title.trim(), desc: pf.desc.trim(), when: pf.startDays === 1 ? 'As soon as possible' : pf.startDays ? 'This week' : 'I\'m flexible', budget: null, dayRate: pf.basis === 'hour' ? null : pf.dayRate, hourly: pf.basis === 'hour' ? { rate: pf.hourRate, hours: pf.hours } : null, start: startAt, duration: pf.basis === 'hour' ? 'Half a day' : pf.duration, photos: pf.photos, repeat: pf.repeat === 'weekly' ? 'weekly' : null, teamFirst: pf.teamFirst })
-      : TH.postJob({ customerId: myPosterId(), trade: pf.trade, title: pf.title.trim(), desc: pf.desc.trim(), when: pf.when, budget: pf.budget, photos: pf.photos });
+      : TH.postJob({ customerId: myPosterId(), trade: pf.trade, title: pf.title.trim(), desc: pf.desc.trim(), when: pf.when, budget: pf.cbasis === 'hour' ? null : pf.budget, hourly: pf.cbasis === 'hour' ? { rate: pf.chRate, hours: pf.chHours } : null, duration: pf.cbasis === 'hour' ? 'Half a day' : null, photos: pf.photos, address: (meCustomer().addresses || [])[pf.addr] });
+    if (pf.fromPost) { const x = (S().posts || []).find((y) => y.id === pf.fromPost); if (x) { x.jobId = j.id; TH.save(); } }
     if (pf.invite) { const s = S(); s.sims = s.sims.filter((x) => !(x.jobId === j.id && x.traderId === pf.invite)); s.sims.push({ kind: 'apply', jobId: j.id, traderId: pf.invite, dueAt: Date.now() + 3500 }); TH.save(); }
     seenJobs.add(j.id);
     const near = S().traders.filter((t) => t.trade === j.trade && t.status === 'verified' && TH.miles(t.pos, j.pos) < 12);
@@ -715,7 +747,7 @@
   SCREENS.feed = {
     render() {
       const me = meTrader();
-      return '<div class="top" style="padding-bottom:14px">' + TH_BADGE(42) + '<div class="grow"><div class="muted sm">' + greet() + '</div><h1 style="font-size:24px">' + esc(first(me.name)) + '</h1></div><button class="ib" data-act="fview" data-id="' + (ui.feedView === 'list' ? 'map' : 'list') + '" aria-label="Switch view">' + I(ui.feedView === 'list' ? 'map' : 'list', 20) + '</button><span class="bellslot">' + bell('trade') + '</span></div>' +
+      return '<div class="top" style="padding-bottom:14px">' + TH_BADGE(42) + '<div class="grow"><div class="muted sm">' + greet() + '</div><h1 style="font-size:24px">' + esc(first(me.name)) + '</h1></div><button class="ib" data-go="community" aria-label="Community">' + I('team', 20) + '</button><button class="ib" data-act="fview" data-id="' + (ui.feedView === 'list' ? 'map' : 'list') + '" aria-label="Switch view">' + I(ui.feedView === 'list' ? 'map' : 'list', 20) + '</button><span class="bellslot">' + bell('trade') + '</span></div>' +
         '<div class="scroll" id="fscroll"><div class="pad">' +
         '<button class="avail" data-act="availset" style="width:100%;text-align:left" id="avail"><div class="grow"><b></b><span></span></div><span class="availbtn">Change</span></button>' +
         '<div class="row" style="gap:6px;margin:16px -20px 0;padding:0 20px;overflow-x:auto;scrollbar-width:none">' +
@@ -783,7 +815,9 @@
         (hiredMe && j.status === 'done' && !j.custReview ? '<div class="card" style="margin-top:14px;text-align:center"><h3 style="font-size:18px">How was ' + esc(first(c.name)) + ' to work for?</h3><p class="muted sm" style="margin-top:4px">Only other trades see this. It helps everyone pick good jobs.</p><div class="rstars" id="rstars">' + [1, 2, 3, 4, 5].map((n) => '<button data-act="rstar" data-n="' + n + '">' + I('star', 32) + '</button>').join('') + '</div>' +
           '<div class="tagrow">' + ['Paid on time', 'Clear brief', 'Easy access', 'Would work for again'].map((x) => '<button class="chip" data-act="ctag" data-v="' + x + '">' + x + '</button>').join('') + '</div><button class="btn hi block" style="margin-top:14px" data-act="ratecust" data-job="' + j.id + '" id="rsend" disabled>Rate ' + esc(first(c.name)) + '</button></div>' : '') +
         (hiredMe && j.custReview ? '<div class="card" style="margin-top:14px"><div class="row"><b class="grow" style="font-weight:600">You rated ' + esc(first(c.name)) + '</b><span class="stars">' + Array.from({ length: j.custReview.stars }, () => I('star', 14)).join('') + '</span></div><div class="meta" style="margin-top:8px">' + j.custReview.tags.map((x) => '<span>' + esc(x) + '</span>').join('') + '</div></div>' : '') +
-        (hiredMe && j.review ? '<div class="card" style="margin-top:14px"><div class="row"><b class="grow" style="font-weight:600">' + esc(shortName(c.name)) + '\'s review</b><span class="stars">' + Array.from({ length: j.review.stars }, () => I('star', 14)).join('') + '</span></div><p class="t2" style="margin-top:8px;font-size:14px">' + esc(j.review.text) + '</p></div>' : '') +
+        (hiredMe && j.review ? '<div class="card" style="margin-top:14px"><div class="row"><b class="grow" style="font-weight:600">' + esc(shortName(c.name)) + '\'s review</b><span class="stars">' + Array.from({ length: j.review.stars }, () => I('star', 14)).join('') + '</span></div><p class="t2" style="margin-top:8px;font-size:14px">' + esc(j.review.text) + '</p>' +
+          (j.review.reply ? '<div class="reply"><b>Your reply</b><p>' + esc(j.review.reply.text) + '</p></div>' : '<button class="linkbtn" data-act="replyrev" data-job="' + j.id + '">' + I('chat', 15) + 'Reply publicly</button>') + '</div>' : '') +
+        (hiredMe && ['hired', 'onway'].includes(j.status) ? '<button class="btn block" style="margin-top:12px;color:var(--muted)" data-act="tcancel" data-job="' + j.id + '">I can\'t make this booking</button>' : '') +
         (!hiredMe && j.status === 'open' ? '<div class="note" style="margin-top:18px">' + I('shield', 18) + '<span>' + (others ? others + ' other trade' + (others > 1 ? 's have' : ' has') + ' applied. ' : 'Be the first to apply. ') + 'Applying is free, with no lead fees. If you\'re booked, the customer pays through ON SITE and you\'re paid when the job is signed off.</span></div>' : '') +
         '</div></div>' + (bar ? '<div class="bottombar">' + bar + '</div>' : '');
     },
@@ -854,6 +888,83 @@
     const team = teamIds().map(TH.trader).filter(Boolean), free = team.filter((t) => t.online || t.freeTomorrow).length;
     return '<button class="card row teamcard" data-go="team" style="width:100%;text-align:left;margin-top:18px"><div class="tic">' + I('team', 20) + '</div><div class="grow"><b style="font-weight:700">My Team</b><div class="muted sm">' + team.length + ' people you trust. ' + free + ' free now or tomorrow.</div></div><div class="faces">' + team.slice(0, 3).map((t) => av(t.name, t.tone, 's')).join('') + '</div></button>';
   }
+  /* Community: questions, recommendations, tips and requests for a hand. */
+  const PKIND = { help: ['Need a hand', 'hammer'], question: ['Question', 'chat'], recommend: ['Recommendation', 'star'], tip: ['Tip', 'sparkle'] };
+  SCREENS.community = {
+    render(p) {
+      const f = ui.cfilter || 'all', me = meTrader();
+      const posts = (S().posts || []).filter((x) => !x.hidden && (f === 'all' || x.kind === f));
+      return '<div class="nav"><button class="ib" data-act="back">' + I('back', 20) + '</button><div class="t">Community</div><button class="ib" data-act="newpost" aria-label="New post" style="background:var(--hi);color:var(--hi-ink)">' + I('plus', 20) + '</button></div>' +
+        '<div class="scroll"><div class="pad"><p class="muted sm" style="margin:2px 0 12px">Trades near you. Ask, recommend, share a tip, or ask for a hand and turn it into a job.</p>' +
+        '<div class="row" style="gap:6px;overflow-x:auto;margin:0 -20px;padding:0 20px;scrollbar-width:none">' + [['all', 'All']].concat(Object.keys(PKIND).map((k) => [k, PKIND[k][0]])).map(([k, l]) => '<button class="chip ' + (f === k ? 'on' : '') + '" data-act="cfilter" data-v="' + k + '" style="height:34px">' + l + '</button>').join('') + '</div>' +
+        '<div class="list" style="margin-top:8px">' + (posts.map((x) => {
+          const a = TH.trader(x.authorId), mine = x.authorId === me.id, open = p.open === x.id;
+          return '<div class="post' + (open ? ' open' : '') + '"><div class="row" style="align-items:flex-start">' + av(a.name, a.tone, 's') + '<div class="grow"><div class="row" style="gap:8px"><b style="font-weight:600;font-size:14px">' + esc(mine ? 'You' : a.name) + '</b><span class="muted xs">' + esc(TH.trade(a.trade).name + ', ' + x.area) + '</span></div><div class="pk">' + I(PKIND[x.kind][1], 13) + PKIND[x.kind][0] + ' · ' + TH.ago(x.at) + '</div></div></div>' +
+            '<p class="ptext">' + esc(x.text) + '</p>' +
+            '<div class="pacts"><button data-act="plike" data-id="' + x.id + '" class="' + (x.liked ? 'on' : '') + '">' + I('star', 15) + x.likes + '</button><button data-act="popen" data-id="' + x.id + '">' + I('chat', 15) + x.replies.length + (x.replies.length === 1 ? ' reply' : ' replies') + '</button>' +
+            (x.kind === 'help' && mine && !x.jobId ? '<button data-act="p2job" data-id="' + x.id + '" class="hi">' + I('briefcase', 15) + 'Turn into a job</button>' : x.jobId ? '<span class="muted xs" style="margin-left:auto">Posted as a job</span>' : '') + '</div>' +
+            (open ? '<div class="replies">' + x.replies.map((r) => { const ra = TH.trader(r.authorId); return '<div class="rep"><b>' + esc(r.authorId === me.id ? 'You' : ra.name) + '</b> ' + esc(r.text) + '<div class="muted xs">' + TH.ago(r.at) + '</div></div>'; }).join('') +
+              '<div class="composer inl"><input id="rp-' + x.id + '" placeholder="Reply"><button class="send" data-act="preply" data-id="' + x.id + '">' + I('send', 17) + '</button></div></div>' : '') + '</div>';
+        }).join('') || '<div class="empty">Nothing here yet. Start the conversation.</div>') + '</div>' +
+        '<p class="muted xs" style="margin-top:14px">Keep it friendly and about the trade. Posts that break the rules are removed by the ON SITE team.</p></div></div>';
+    },
+  };
+  /* Join as a trade: sign up and send documents for checking. Lands in the HQ verification queue. */
+  let jf = null;
+  SCREENS.join = {
+    modal: true, static: true,
+    render() {
+      jf = { step: 0, trade: null, name: '', business: '', btype: 'sole', companyNo: '', years: '', email: '', area: meCustomer().area, route: 'qualified', accred: '', insurance: '£2m public liability', idType: 'Driving licence', idPhoto: false, selfie: false };
+      const areas = Object.keys(TH.AREAS);
+      return '<div class="nav"><button class="ib" data-act="jback">' + I('back', 20) + '</button><div class="t">Join ON SITE</div><button class="ib" data-act="back">' + I('close', 19) + '</button></div>' +
+        '<div class="prog"><i id="jbar"></i></div><div class="steps">' +
+        '<div class="step" data-s="0"><h2>What\'s your trade?</h2><p class="muted">Free to join. No lead fees, ever.</p><div class="tgrid">' + TH.tradesOn().map((t) => '<button data-act="jtrade" data-id="' + t.id + '">' + I(t.icon, 26) + esc(t.name) + '</button>').join('') + '</div></div>' +
+        '<div class="step" data-s="1"><h2>About your business</h2><p class="muted">This is what customers and other trades see.</p>' +
+          '<label class="fld"><span>Your name</span><input id="jname" placeholder="First and last name"></label>' +
+          '<label class="fld"><span>Business name</span><input id="jbiz" placeholder="e.g. Smith Plumbing"></label>' +
+          '<div class="fld"><span>Business type</span><div class="sgrid"><button class="chip" data-act="jbtype" data-v="sole">Sole trader</button><button class="chip" data-act="jbtype" data-v="ltd">Limited company</button></div></div>' +
+          '<label class="fld" id="jcoh" style="display:none"><span>Companies House number</span><input id="jcno" inputmode="numeric" placeholder="8 digits"></label>' +
+          '<label class="fld"><span>Years in the trade</span><input id="jyears" inputmode="numeric" placeholder="e.g. 8"></label>' +
+          '<label class="fld"><span>Business email <em class="muted" style="font-style:normal;font-weight:500">(not shown on your profile)</em></span><input id="jemail" type="email" placeholder="you@business.co.uk"></label>' +
+          '<label class="fld"><span>Where you\'re based</span><select id="jarea">' + areas.map((a) => '<option' + (a === jf.area ? ' selected' : '') + '>' + esc(a) + '</option>').join('') + '</select></label></div>' +
+        '<div class="step" data-s="2"><h2>How should we check you?</h2><p class="muted">Pick the route that fits. Both are welcome.</p>' +
+          '<div class="opts"><button class="opt" data-act="jroute" data-v="qualified"><span>Qualifications<small class="muted" style="display:block;font-weight:500;font-size:12px">NVQs, certificates or scheme membership we can check. Earns the blue Qualified tick.</small></span><i></i></button><button class="opt" data-act="jroute" data-v="experience"><span>Experience<small class="muted" style="display:block;font-weight:500;font-size:12px">Years on the tools, references and past work. Earns the orange Experienced tick.</small></span><i></i></button></div>' +
+          '<label class="fld" id="jacc"><span>Qualification or scheme</span><input id="jaccred" placeholder="e.g. NICEIC, Gas Safe 123456, NVQ Level 3"></label>' +
+          '<div class="fld"><span>Public liability insurance</span><div class="opts">' + ['£1m public liability', '£2m public liability', '£5m public liability', 'None yet'].map((v) => '<button class="opt" data-act="jins" data-v="' + v + '">' + v + '<i></i></button>').join('') + '</div></div></div>' +
+        '<div class="step" data-s="3"><h2>Prove it\'s you</h2><p class="muted">Used for checking only. Never shown on your profile.</p>' +
+          '<div class="fld"><span>Document type</span><div class="sgrid"><button class="chip" data-act="jid" data-v="Driving licence">Driving licence</button><button class="chip" data-act="jid" data-v="Passport">Passport</button></div></div>' +
+          '<label class="upl" id="jidl">' + I('camera', 20) + '<span class="grow"><b>Attach a photo of your ID</b><small>A clear photo of the whole document</small></span><input type="file" accept="image/*" hidden id="jidf"></label>' +
+          '<label class="upl" id="jsel">' + I('user', 20) + '<span class="grow"><b>Take a selfie holding your ID</b><small>Hold it next to your face so both are clear</small></span><input type="file" accept="image/*" capture="user" hidden id="jself"></label></div>' +
+        '<div class="step" data-s="4"><h2>Ready to send</h2><p class="muted">We check everything by hand, usually within a day. You can set up your profile while you wait.</p><div class="sum list" id="jsum"></div>' +
+          '<div class="note">' + I('lock', 18) + '<span>Your documents and email are only seen by the ON SITE team.</span></div></div>' +
+        '</div><div class="bottombar"><button class="btn hi" id="jnext" data-act="jnext">Continue</button></div>';
+    },
+    mount(el) {
+      [['#jname', 'name'], ['#jbiz', 'business'], ['#jcno', 'companyNo'], ['#jyears', 'years'], ['#jemail', 'email'], ['#jaccred', 'accred']].forEach(([sel, k]) => $(sel, el).addEventListener('input', (e) => { jf[k] = e.target.value; joinSync(el); }));
+      $('#jarea', el).addEventListener('change', (e) => { jf.area = e.target.value; });
+      $('#jidf', el).addEventListener('change', () => { jf.idPhoto = true; joinSync(el); });
+      $('#jself', el).addEventListener('change', () => { jf.selfie = true; joinSync(el); });
+      joinSync(el);
+    },
+  };
+  function joinSync(el) {
+    $$('.step', el).forEach((x) => { const i = +x.dataset.s; x.classList.toggle('r', i > jf.step); x.classList.toggle('l', i < jf.step); });
+    $('#jbar', el).style.width = ((jf.step + 1) / 5 * 100) + '%';
+    $$('[data-act=jtrade]', el).forEach((b) => b.classList.toggle('on', b.dataset.id === jf.trade));
+    $$('[data-act=jbtype]', el).forEach((b) => { const on = b.dataset.v === jf.btype; b.classList.toggle('on', on); b.style.background = on ? '' : 'var(--panel)'; });
+    $$('[data-act=jroute]', el).forEach((b) => b.classList.toggle('on', b.dataset.v === jf.route));
+    $$('[data-act=jins]', el).forEach((b) => b.classList.toggle('on', b.dataset.v === jf.insurance));
+    $$('[data-act=jid]', el).forEach((b) => { const on = b.dataset.v === jf.idType; b.classList.toggle('on', on); b.style.background = on ? '' : 'var(--panel)'; });
+    $('#jcoh', el).style.display = jf.btype === 'ltd' ? '' : 'none';
+    $('#jacc', el).style.display = jf.route === 'qualified' ? '' : 'none';
+    $('#jidl', el).classList.toggle('done', jf.idPhoto); $('#jsel', el).classList.toggle('done', jf.selfie);
+    $('b', $('#jidl', el)).textContent = jf.idPhoto ? 'ID photo added' : 'Attach a photo of your ID';
+    $('b', $('#jsel', el)).textContent = jf.selfie ? 'Selfie added' : 'Take a selfie holding your ID';
+    const ok = [!!jf.trade, jf.name.trim().length > 2 && jf.business.trim().length > 1 && /@/.test(jf.email) && (jf.btype === 'sole' || jf.companyNo.replace(/\D/g, '').length >= 8), jf.route === 'experience' || jf.accred.trim().length > 2, jf.idPhoto && jf.selfie, true][jf.step];
+    const nx = $('#jnext', el); nx.disabled = !ok; nx.innerHTML = jf.step === 4 ? I('send', 19) + 'Send for checking' : 'Continue';
+    $('.bottombar', el).style.display = jf.step === 0 ? 'none' : '';
+    if (jf.step === 4) $('#jsum', el).innerHTML = [['Trade', TH.trade(jf.trade).name], ['Name', jf.name], ['Business', jf.business + (jf.btype === 'ltd' ? ', Ltd ' + jf.companyNo : ', sole trader')], ['Based in', jf.area], ['Route', jf.route === 'qualified' ? 'Qualifications: ' + jf.accred : 'Experience: ' + (jf.years || '?') + ' years'], ['Insurance', jf.insurance], ['ID', jf.idType + ' and selfie']].map(([k, v]) => '<div class="item"><span class="muted sm" style="width:80px">' + k + '</span><b class="grow" style="font-weight:600;font-size:14.5px">' + esc(v) + '</b></div>').join('');
+  }
   /* My Team: the people you've worked with and trust, grouped by trade, ready to rebook. */
   SCREENS.team = {
     render() {
@@ -894,7 +1005,7 @@
         '<div class="h2">Documents<small>All checked</small></div><div class="list">' + t.docs.map((d) => '<div class="doc"><div class="tic s">' + I('check', 17) + '</div><div class="grow"><b style="font-weight:600;font-size:14.5px">' + esc(d.type) + '</b><div class="muted sm">' + esc(d.detail) + '</div></div></div>').join('') + '</div>' +
         '<div class="h2">Settings</div><div class="list">' +
         '<button class="mrow" data-go="tprofile" data-id="' + t.id + '">' + I('eye', 20) + '<span class="grow">My public profile</span>' + I('next', 17) + '</button>' +
-        [['team', 'My Team', teamIds().length + ' people', 'go:team'], ['clock', 'Availability', TH.availLabel(t), 'availset'], ['lock', 'Location privacy', 'Within ' + (t.privacy || 0.2) + ' mi', 'privacy'], ['pin', 'Travel radius', (t.travel || 10) + ' miles', 'privacy'], ['bell', 'Job alerts', (t.alerts ? t.alerts.trades.length + ' trade' + (t.alerts.trades.length > 1 ? 's' : '') + ', ' + t.alerts.radius + ' mi' : 'Instant'), 'alerts'], ['pound', 'Payouts', 'Bank ending 3381', 'payouts'], ['chat', 'Help and support', '', '']].map(([ic, l, v, act]) => '<button class="mrow" ' + (act.startsWith('go:') ? 'data-go="' + act.slice(3) + '"' : act ? 'data-act="' + act + '"' : '') + '>' + I(ic, 20) + '<span class="grow">' + l + '</span><span class="muted sm ell" style="max-width:150px">' + esc(v) + '</span>' + I('next', 17) + '</button>').join('') +
+        [['team', 'My Team', teamIds().length + ' people', 'go:team'], ['clock', 'Availability', TH.availLabel(t), 'availset'], ['lock', 'Location privacy', 'Within ' + (t.privacy || 0.2) + ' mi', 'privacy'], ['pin', 'Travel radius', (t.travel || 10) + ' miles', 'privacy'], ['bell', 'Job alerts', (t.alerts ? t.alerts.trades.length + ' trade' + (t.alerts.trades.length > 1 ? 's' : '') + ', ' + t.alerts.radius + ' mi' : 'Instant'), 'alerts'], ['pound', 'Payouts', 'Bank ending 3381', 'payouts'], ['camera', 'Photos of my work', (meTrader().gallery || []).length + ' photos', 'gallery'], ['chat', 'Community', (S().posts || []).length + ' posts', 'go:community'], ['chat', 'Help and support', '', 'support'], ['doc', 'Terms and privacy', '', 'terms']].map(([ic, l, v, act]) => '<button class="mrow" ' + (act.startsWith('go:') ? 'data-go="' + act.slice(3) + '"' : act ? 'data-act="' + act + '"' : '') + '>' + I(ic, 20) + '<span class="grow">' + l + '</span><span class="muted sm ell" style="max-width:150px">' + esc(v) + '</span>' + I('next', 17) + '</button>').join('') +
         '<button class="mrow" data-act="ideas">' + I('sparkle', 20) + '<span class="grow">Suggest a feature</span>' + I('next', 17) + '</button>' +
         '<button class="mrow" data-act="mode" data-mode="customer">' + I('home', 20) + '<span class="grow">Open the customer app</span>' + I('next', 17) + '</button>' +
         '<button class="mrow" data-act="reset">' + I('refresh', 20) + '<span class="grow">Restart the demo</span></button></div>' +
@@ -912,6 +1023,71 @@
       TH.readNotes(to);
     },
     post: (b) => { closeSheet(); push('post', { trade: b.dataset.trade, invite: b.dataset.invite, team: b.dataset.team }); },
+    repost: (b) => { TH.repost(b.dataset.job); toast('Reposted. Trades nearby can see it again.'); refresh(top()); },
+    cancelask: (b) => {
+      const j = TH.job(b.dataset.job), st = TH.settings(), late = j.scheduledFor && j.scheduledFor - Date.now() < st.cancelFreeHours * TH.HOUR;
+      const keep = late && j.pay ? Math.round(j.pay.amount * st.lateCancelPct) : 0;
+      openSheet('<h2>Cancel this booking?</h2><p class="muted sm" style="margin-top:6px">' + (late ? 'It\'s less than ' + st.cancelFreeHours + ' hours before the start, so ' + esc(first(TH.trader(j.hiredId).name)) + ' keeps ' + TH.money(keep) + ' for the late cancellation. You\'ll get ' + TH.money((j.pay ? j.pay.total : 0) - keep) + ' back.' : 'You\'re more than ' + st.cancelFreeHours + ' hours away, so you get the full ' + TH.money(j.pay ? j.pay.total : 0) + ' back.') + '</p>' +
+        '<div class="opts" style="margin-top:12px">' + ['Plans changed', 'Found someone else', 'Job no longer needed'].map((r) => '<button class="opt" data-act="cancelok" data-job="' + j.id + '" data-v="' + r + '">' + r + '<i></i></button>').join('') + '</div>');
+    },
+    cancelok: (b) => { TH.cancelBooking(b.dataset.job, 'customer', b.dataset.v); closeSheet(); toast('Booking cancelled. Your refund is on its way.'); },
+    tcancel: (b) => {
+      openSheet('<h2>Can\'t make it?</h2><p class="muted sm" style="margin-top:6px">The customer gets a full refund and the job goes back out. Cancellations show on your track record, so only cancel if you have to.</p><div class="opts" style="margin-top:12px">' + ['Ill or injured', 'Previous job overran', 'Van or tools problem', 'Something else'].map((r) => '<button class="opt" data-act="tcancelok" data-job="' + b.dataset.job + '" data-v="' + r + '">' + r + '<i></i></button>').join('') + '</div>');
+    },
+    tcancelok: (b) => { TH.cancelBooking(b.dataset.job, 'trade', b.dataset.v); closeSheet(); pop(); toast('Booking cancelled. The customer has been refunded.'); },
+    replyrev: (b) => openSheet('<h2>Reply to the review</h2><p class="muted sm">Your reply shows under the review on your profile. Keep it calm and factual.</p><label class="fld"><textarea id="rr" style="min-height:90px" placeholder="Thanks for having me..."></textarea></label><button class="btn hi block" style="margin-top:12px" data-act="replyrevok" data-job="' + b.dataset.job + '">Post reply</button>'),
+    replyrevok: (b) => { const v = $('#rr').value.trim(); if (!v) return; TH.respondReview(b.dataset.job, v); closeSheet(); toast('Reply posted.'); },
+    savetrade: (b) => { TH.toggleSaved(b.dataset.t); const on = (S().saved || []).includes(b.dataset.t); b.classList.toggle('on', on); toast(on ? 'Saved. Find them in your account.' : 'Removed from saved trades.'); },
+    saved: () => {
+      const list = (S().saved || []).map(TH.trader).filter(Boolean);
+      openSheet('<h2>Saved trades</h2><p class="muted sm">Trades you\'ve starred. Ask any of them for a quote in a tap.</p><div class="list" style="margin-top:8px">' + (list.map((t) => '<div class="item">' + av(t.name, t.tone, 's', t.online) + '<div class="grow"><b style="font-weight:600;font-size:14.5px">' + esc(t.name) + '</b><div class="muted xs">' + esc(TH.trade(t.trade).name) + ', ' + esc(TH.availLabel(t)) + '</div></div><button class="btn hi sm" data-act="post" data-trade="' + t.trade + '" data-invite="' + t.id + '">Ask</button></div>').join('') || '<p class="muted" style="padding:16px 0">Star a trade on their profile to save them here.</p>') + '</div>');
+    },
+    addresses: () => {
+      const c = meCustomer();
+      openSheet('<h2>My addresses</h2><p class="muted sm">Only shared with the trade you book.</p><div class="list" style="margin-top:8px">' + (c.addresses || []).map((a) => '<div class="item">' + I('home', 20) + '<div class="grow"><b style="font-weight:600;font-size:14.5px">' + esc(a.label) + '</b><div class="muted xs">' + esc(a.line + ', ' + a.postcode) + '</div></div></div>').join('') + '</div>' +
+        '<label class="fld"><span>Add an address</span><input id="adl" placeholder="Name, e.g. Rental flat"></label><label class="fld"><input id="adline" placeholder="House number and street"></label><label class="fld"><input id="adpc" placeholder="Postcode"></label><button class="btn hi block" style="margin-top:12px" data-act="addaddr">Save address</button>');
+    },
+    addaddr: () => { const l = $('#adl').value.trim(), line = $('#adline').value.trim(), pc = $('#adpc').value.trim().toUpperCase(); if (!line || !pc) return; TH.addAddress(meCustomer().id, { label: l || 'Address', line, postcode: pc }); ACTS.addresses(); toast('Address saved.'); },
+    mypays: () => {
+      const mine = S().jobs.filter((j) => j.customerId === myPosterId() && j.pay).sort((a, b) => b.pay.heldAt - a.pay.heldAt);
+      openSheet('<h2>Payments and receipts</h2><div class="list" style="margin-top:8px">' + (mine.map((j) => { const [cls, l] = payState(j.pay); return '<button class="item" data-act="receipt" data-job="' + j.id + '"><div class="grow"><b style="font-weight:600;font-size:14px">' + esc(j.title) + '</b><div class="pstate ' + cls + '" style="margin-top:3px"><i></i>' + l + '</div></div><b>' + TH.money(j.pay.total) + '</b></button>'; }).join('') || '<p class="muted" style="padding:16px 0">No payments yet.</p>') + '</div>');
+    },
+    howcheck: () => openSheet('<h2>How we check trades</h2><div class="list" style="margin-top:8px">' + [['shield', 'Identity', 'Photo ID and a selfie, matched by hand.'], ['briefcase', 'Business', 'Limited companies checked against Companies House. Sole traders give a trading name and address.'], ['doc', 'Insurance', 'Public liability certificate checked, and again when it renews.'], ['star', 'Qualified or Experienced', 'Blue tick: a qualification or scheme we\'ve confirmed, like Gas Safe or NICEIC. Orange tick: experience checked with references and past work.'], ['check', 'Reviews', 'Only from jobs booked and paid through ON SITE.']].map(([ic, t, d]) => '<div class="check">' + I(ic, 20) + '<div><b>' + t + '</b><span>' + d + '</span></div></div>').join('') + '</div><p class="muted xs" style="margin-top:10px">Ticks show what was checked. They don\'t replace getting a quote or seeing the work.</p>'),
+    support: () => openSheet('<h2>Help and support</h2><div class="list" style="margin-top:6px">' + [['When does the trade get paid?', 'When you confirm the job is done. Until then ON SITE holds the money.'], ['Can I cancel?', 'Yes. Free up to ' + TH.settings().cancelFreeHours + ' hours before. After that the trade keeps ' + Math.round(TH.settings().lateCancelPct * 100) + '% for the late notice.'], ['Something went wrong on a job', 'Use Report a problem on the booking. Any money held stays held while we sort it out.']].map(([q, a]) => '<div class="check">' + I('chat', 18) + '<div><b>' + q + '</b><span>' + a + '</span></div></div>').join('') + '</div>' +
+      '<label class="fld"><span>Message the ON SITE team</span><textarea id="sup" style="min-height:80px" placeholder="How can we help?"></textarea></label><button class="btn hi block" style="margin-top:12px" data-act="supportok">Send</button>'),
+    supportok: () => { const v = $('#sup').value.trim(); if (!v) return; const who = mode === 'trade' ? meTrader().name : meCustomer().name; TH.report('Support: ' + who, 'Support', v); closeSheet(); toast('Sent. We reply within the working day.'); },
+    terms: () => openSheet('<h2>Terms and privacy</h2><div class="t2 sm" style="margin-top:8px;line-height:1.6"><p><b>Payments.</b> Customers pay through ON SITE when they book. We hold the money until the work is signed off, then pay the trade, less the ON SITE fee.</p><p style="margin-top:10px"><b>Your location.</b> Trades are shown in an approximate area, never their exact spot. Job addresses are shared only with the trade who\'s booked.</p><p style="margin-top:10px"><b>Your documents.</b> ID, insurance and qualifications are used for checking only and never shown publicly.</p><p style="margin-top:10px"><b>Reviews.</b> Only people who booked and paid can review. Trades can reply, and anyone can report a review they think is unfair.</p></div><p class="muted xs" style="margin-top:12px">Draft summary for the preview. Full terms to follow.</p>'),
+    join: () => push('join'),
+    jtrade: (b) => { jf.trade = b.dataset.id; joinSync(top().el); setTimeout(() => { jf.step = 1; joinSync(top().el); }, 260); },
+    jbtype: (b) => { jf.btype = b.dataset.v; joinSync(top().el); },
+    jroute: (b) => { jf.route = b.dataset.v; joinSync(top().el); },
+    jins: (b) => { jf.insurance = b.dataset.v; joinSync(top().el); },
+    jid: (b) => { jf.idType = b.dataset.v; joinSync(top().el); },
+    jback: () => { if (jf.step === 0) return pop(); jf.step--; joinSync(top().el); },
+    jnext: () => {
+      if (jf.step < 4) { jf.step++; return joinSync(top().el); }
+      const t = TH.joinAsTrade({ name: jf.name.trim(), business: jf.business.trim(), trade: jf.trade, area: jf.area, route: jf.route, accred: jf.accred.trim(), years: parseInt(jf.years, 10) || 1, insurance: jf.insurance, companyNo: jf.btype === 'ltd' ? jf.companyNo.replace(/\D/g, '') : '', email: jf.email.trim(), idType: jf.idType, src: SRC });
+      const el = top().el, ov = document.createElement('div'); ov.className = 'sent';
+      ov.innerHTML = '<div class="radar"><i></i><i></i><i></i><div class="core">' + I('shield', 30) + '</div></div><h2>Thanks, ' + esc(first(t.name)) + '</h2><p>We\'re checking your documents now, usually within a day.<br>You\'ll get a message the moment you\'re live on the map.</p>';
+      el.appendChild(ov); setTimeout(() => pop(), 3200);
+    },
+    waitlist: () => { pf.waitOk = true; closeSheet(); toast('You\'re on the list. We\'ll post your job the day we open near you.'); pop(); },
+    cbasis: (b) => { pf.cbasis = b.dataset.v; postSync(top().el); },
+    paddr: (b) => { pf.addr = +b.dataset.i; postSync(top().el); },
+    gallery: () => {
+      const t = meTrader();
+      openSheet('<h2>Photos of my work</h2><p class="muted sm">Shown on your profile. Recent jobs work best.</p><div class="photos" id="gph" style="margin-top:12px">' + (t.gallery || []).map((u) => '<div class="ph" style="background-image:url(' + u + ')"></div>').join('') + '<label>' + I('camera', 22) + '<input type="file" accept="image/*" multiple hidden id="gfile"></label></div>', (bs) => {
+        $('#gfile', bs).addEventListener('change', (e) => { [...e.target.files].slice(0, 6).forEach((f) => { const r = new FileReader(); r.onload = () => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'), k = 480 / Math.max(img.width, img.height); c.width = img.width * k; c.height = img.height * k; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); TH.addGallery(t.id, [c.toDataURL('image/jpeg', 0.72)]); ACTS.gallery(); }; img.src = r.result; }; r.readAsDataURL(f); }); });
+      });
+    },
+    cfilter: (b) => { ui.cfilter = b.dataset.v; refresh(top()); },
+    popen: (b) => { const e = top(); e.params.open = e.params.open === b.dataset.id ? null : b.dataset.id; refresh(e); },
+    plike: (b) => { TH.likePost(b.dataset.id); },
+    preply: (b) => { const inp = $('#rp-' + b.dataset.id); const v = inp && inp.value.trim(); if (!v) return; TH.replyPost(b.dataset.id, ME().traderId, v); },
+    newpost: () => { ui.pkind = 'help'; openSheet('<h2>New post</h2><div class="sgrid" style="margin-top:10px">' + Object.keys(PKIND).map((k) => '<button class="chip ' + (k === 'help' ? 'on' : '') + '" data-act="pkind" data-v="' + k + '" style="' + (k === 'help' ? '' : 'background:var(--panel)') + '">' + PKIND[k][0] + '</button>').join('') + '</div><label class="fld"><textarea id="ptx" style="min-height:100px" placeholder="e.g. Need a labourer Thursday in Surbiton, £140 a day"></textarea></label><button class="btn hi block" style="margin-top:12px" data-act="postok">Post</button>'); },
+    pkind: (b) => { ui.pkind = b.dataset.v; $$('[data-act=pkind]', $bs).forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.style.background = on ? '' : 'var(--panel)'; }); },
+    postok: () => { const v = $('#ptx').value.trim(); if (!v) return; TH.addPost(ME().traderId, ui.pkind || 'help', v); closeSheet(); ui.cfilter = 'all'; refresh(top()); },
+    p2job: (b) => { const x = (S().posts || []).find((y) => y.id === b.dataset.id); ui.fromPost = x.id; push('post', { trade: 'labourer', title: x.text.slice(0, 60), fromPost: x.id }); },
     ftype: (b) => { ui.feedType = b.dataset.id; $$('[data-act=ftype]', top().el).forEach((x) => x.classList.toggle('on', x.dataset.id === ui.feedType)); refresh(top()); },
     availset: () => {
       const t = meTrader(), a = t.avail || { mode: 'off' };
@@ -963,15 +1139,15 @@
     },
     release: (b) => {
       const j = TH.job(b.dataset.job), t = TH.trader(j.hiredId);
-      openSheet('<h2>Release ' + TH.money(j.pay.amount) + ' to ' + esc(first(t.name)) + '?</h2><p class="muted sm" style="margin-top:6px">Only release it if the work is done as agreed. If something isn\'t right, report it instead and we\'ll keep the money held while we sort it out.</p>' +
+      openSheet('<h2>Release ' + TH.money(j.pay.total) + ' to ' + esc(first(t.name)) + '?</h2><p class="muted sm" style="margin-top:6px">Only release it if the work is done as agreed. If something isn\'t right, report it instead and we\'ll keep the money held while we sort it out.</p>' +
         '<button class="btn hi block" style="margin-top:18px" data-act="releaseok" data-job="' + j.id + '">Yes, the job is done</button><button class="btn dk block" style="margin-top:8px" data-act="report" data-job="' + j.id + '">Something\'s not right</button>');
     },
     releaseok: (b) => { closeSheet(); TH.releasePay(b.dataset.job); confetti(); },
     receipt: (b) => {
       const j = TH.job(b.dataset.job), p = j.pay, t = TH.trader(j.hiredId), c = TH.customer(j.customerId);
       openSheet('<h2>Receipt</h2><p class="muted sm">' + esc(j.ref) + ', ' + TH.dayLabel(p.heldAt) + '</p><div class="plines" style="margin-top:12px">' +
-        [['Job', j.title], ['Trade', t.name + ', ' + t.business], ['Paid by', c.name], ['Booking', TH.money(p.amount - (j.extras || []).reduce((a, x) => a + x.amount, 0))]].concat((j.extras || []).map((x) => ['Approved extra', TH.money(x.amount)])).concat([['Total paid', TH.money(p.amount)], ['Card', p.method], ['Status', payState(p)[1]]]).map(([k, v]) => '<div><span>' + esc(k) + '</span><b>' + esc(v) + '</b></div>').join('') + '</div>' +
-        '<p class="muted xs" style="margin-top:12px">ON SITE Ltd collects the payment on behalf of the trade. The ON SITE fee is taken from the trade\'s payout.</p>');
+        [['Job', j.title], ['Trade', t.name + ', ' + t.business], ['Paid by', c.name], ['Booking', TH.money(p.amount - (j.extras || []).reduce((a, x) => a + x.amount, 0))]].concat((j.extras || []).map((x) => ['Approved extra', TH.money(x.amount)])).concat((p.customerFee ? [['ON SITE fee', TH.money(p.customerFee)]] : []).concat([['Total paid', TH.money(p.total)], ['Card', p.method], ['Status', payState(p)[1]]])).map(([k, v]) => '<div><span>' + esc(k) + '</span><b>' + esc(v) + '</b></div>').join('') + '</div>' +
+        '<p class="muted xs" style="margin-top:12px">ON SITE collects the payment on behalf of the trade. ' + (p.customerFee ? (p.tradeFee ? 'The ON SITE fee is shared between you and the trade.' : 'The ON SITE fee is shown above.') : 'The ON SITE fee comes out of the trade\'s payout.') + '</p>');
     },
     report: (b) => {
       const j = TH.job(b.dataset.job);
@@ -1009,13 +1185,14 @@
     shortlist: (b) => { const a = TH.job(b.dataset.job).applications.find((x) => x.traderId === b.dataset.t); TH.shortlist(b.dataset.job, b.dataset.t, a.status !== 'shortlisted'); },
     hire: (b) => {
       const j = TH.job(b.dataset.job), t = TH.trader(b.dataset.t), a = j.applications.find((x) => x.traderId === t.id);
-      const total = j.hourly ? j.hourly.rate * j.hourly.hours : j.dayRate ? a.quote * TH.daysOf(j.duration) : a.quote;
-      const lines = j.hourly ? [[TH.money(j.hourly.rate) + ' an hour x ' + j.hourly.hours + ' hours', TH.money(total)]] : j.dayRate ? [[TH.money(a.quote) + ' a day x ' + TH.daysOf(j.duration) + (TH.daysOf(j.duration) === 1 ? ' day' : ' days'), TH.money(total)]] : [['Agreed price', TH.money(total)]];
+      const total = j.hourly ? a.quote * j.hourly.hours : j.dayRate ? a.quote * TH.daysOf(j.duration) : a.quote;
+      const fz = TH.fees(total), st = TH.settings(), dep = !j.dayRate && !j.hourly && total >= st.depositOver ? Math.round(total * st.depositPct) : 0;
+      const lines = j.hourly ? [[TH.money(a.quote) + ' an hour x ' + j.hourly.hours + ' hours', TH.money(total)]] : j.dayRate ? [[TH.money(a.quote) + ' a day x ' + TH.daysOf(j.duration) + (TH.daysOf(j.duration) === 1 ? ' day' : ' days'), TH.money(total)]] : [['Agreed price', TH.money(total)]];
       openSheet('<div class="row" style="gap:12px;margin-bottom:6px">' + av(t.name, t.tone) + '<div class="grow"><h2 style="font-size:20px">Book ' + esc(first(t.name)) + '</h2><div class="muted sm ell">' + esc(j.title) + '</div></div></div>' +
-        '<div class="plines checkout">' + lines.map(([k, v]) => '<div><span>' + esc(k) + '</span><b>' + v + '</b></div>').join('') + '<div><span>Booking fee</span><b>£0</b></div><div class="tot"><span>You pay today</span><b>' + TH.money(total) + '</b></div></div>' +
+        '<div class="plines checkout">' + lines.map(([k, v]) => '<div><span>' + esc(k) + '</span><b>' + v + '</b></div>').join('') + '<div><span>ON SITE fee</span><b>' + (fz.customerFee ? TH.money(fz.customerFee) : '£0') + '</b></div>' + (dep ? '<div><span>Balance when the job is signed off</span><b>' + TH.money(fz.total - dep) + '</b></div>' : '') + '<div class="tot"><span>' + (dep ? 'Deposit today' : 'You pay today') + '</span><b>' + TH.money(dep || fz.total) + '</b></div></div>' +
         '<div class="cardpick">' + I('lock', 16) + '<span class="grow">Visa ending 4242</span><span class="muted sm">Change</span></div>' +
         '<div class="note" style="margin:12px 0 18px">' + I('shield', 18) + '<span>ON SITE holds the money until you confirm the work is done, then ' + esc(first(t.name)) + ' is paid. Extra work is only added if you approve it. ' + esc(first(t.name)) + ' gets your address once you book.</span></div>' +
-        '<button class="btn hi block" data-act="hireok" data-job="' + j.id + '" data-t="' + t.id + '">' + I('lock', 18) + 'Pay ' + TH.money(total) + ' and book</button><button class="btn block" style="margin-top:6px;color:var(--muted)" data-act="closesheet">Not yet</button>');
+        '<button class="btn hi block" data-act="hireok" data-job="' + j.id + '" data-t="' + t.id + '">' + I('lock', 18) + 'Pay ' + TH.money(dep || fz.total) + ' and book</button><button class="btn block" style="margin-top:6px;color:var(--muted)" data-act="closesheet">Not yet</button>');
     },
     hireok: (b) => {
       closeSheet(); TH.hire(b.dataset.job, b.dataset.t); confetti();
@@ -1065,9 +1242,9 @@
     review: (b) => { const txt = $('#rtext', top().el).value.trim() || 'Great job, would hire again.'; TH.review(b.dataset.job, ui.rstars || 5, txt); confetti(); },
     apply: (b) => {
       const j = TH.job(b.dataset.job), me = meTrader(), c = TH.customer(j.customerId);
-      const guess = j.dayRate || ({ 'Under £250': 180, '£250 to £500': 380, '£500 to £1,000': 760, '£1,000 to £5,000': 1450, '£5,000 and over': 5600 })[j.budget] || 250;
+      const guess = (j.hourly && j.hourly.rate) || j.dayRate || ({ 'Under £250': 180, '£250 to £500': 380, '£500 to £1,000': 760, '£1,000 to £5,000': 1450, '£5,000 and over': 5600 })[j.budget] || 250;
       openSheet('<h2>Apply to ' + esc(first(c.name)) + (c.kind === 'Trade' ? '' : '\'s') + ' job</h2><p class="muted sm">' + esc(j.title) + '</p>' +
-        '<label class="fld"><span>' + (j.dayRate ? 'Your day rate' : 'Your price') + '</span><div class="money"><input id="aq" inputmode="numeric" value="' + guess + '"></div></label>' +
+        '<label class="fld"><span>' + (j.hourly ? 'Your hourly rate (about ' + j.hourly.hours + ' hours)' : j.dayRate ? 'Your day rate' : 'Your price') + '</span><div class="money"><input id="aq" inputmode="numeric" value="' + guess + '"></div></label>' +
         '<label class="fld"><span>Message</span><textarea id="am">Hi ' + esc(first(c.name)) + ', I\'m ' + esc(first(me.name)) + ' from ' + esc(me.business) + '. ' + esc(me.accred ? me.accred + ', ' : '') + 'based in ' + esc(me.area) + ' and fully insured. I can come and take a look ' + (j.when === 'As soon as possible' ? 'today' : 'this week') + '.</textarea></label>' +
         '<div class="note">' + I('shield', 18) + '<span>Free to apply. ' + esc(first(c.name)) + ' sees your profile, reviews and checks.</span></div>' +
         '<button class="btn hi block" style="margin-top:18px" data-act="applyok" data-job="' + j.id + '">' + I('send', 18) + 'Send application</button>');
@@ -1159,4 +1336,6 @@
 
   setRoot(mode === 'customer' ? 'home' : 'feed');
   paintSwitch();
+  try { if (SRC && !sessionStorage.getItem('th-src-' + SRC)) { TH.trackLink(SRC, 'scans'); sessionStorage.setItem('th-src-' + SRC, '1'); } } catch (e) {}
+  if (q.has('join')) setTimeout(() => push('join'), EMBED ? 800 : 1500);
 })();
