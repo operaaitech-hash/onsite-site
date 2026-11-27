@@ -66,6 +66,8 @@
   global.TH_ASSETS = ASSETS;
   global.TH_MARK = function (size) { const s = size || 32; return '<img class="th-mark" src="' + ASSETS + 'os-icon.svg" width="' + s + '" height="' + s + '" alt="ON SITE">'; };
   global.TH_LOGO = function (h) { const H = h || 32; return '<img class="th-logo" src="' + ASSETS + 'os-lockup.svg" height="' + H + '" style="height:' + H + 'px;width:auto" alt="ON SITE">'; };
+  global.TH_BADGE = function (size) { const s = size || 40; return '<img class="th-badge" src="' + ASSETS + 'os-badge.svg" width="' + s + '" height="' + s + '" alt="ON SITE">'; };
+  global.TH_WORDMARK = function (h, tone) { const H = h || 24; return '<img class="th-wordmark-img" src="' + ASSETS + 'os-wordmark' + (tone ? '-' + tone : '') + '.svg" height="' + H + '" style="height:' + H + 'px;width:auto" alt="ONSITE">'; };
   global.TH_LOCKUP_INK = function (w) { const W = w || 240; return '<img class="th-lockup" src="' + ASSETS + 'os-lockup-ink.svg" width="' + W + '" style="width:' + W + 'px;height:auto" alt="ON SITE">'; };
   global.TH_LOCKUP = function (w) { const W = w || 240; return '<img class="th-lockup" src="' + ASSETS + 'os-lockup.svg" width="' + W + '" style="width:' + W + 'px;height:auto" alt="ON SITE. Find your trade. Build your team.">'; };
 })(window);

@@ -27,7 +27,7 @@
   /* ---------- shell ---------- */
   const root = $('#app');
   root.innerHTML = '<div class="stack" id="stack"></div><nav class="tabs" id="tabs"></nav><div class="dim" id="dim"></div><div class="bsheet" id="bsheet"></div><div class="toast" id="toast"></div><div class="confetti" id="confetti"></div>' +
-    '<div class="splash" id="splash"><div class="in">' + TH_LOCKUP_INK(210) + '</div></div>';
+    '<div class="splash" id="splash"><div class="in">' + TH_LOCKUP_INK(190) + '<small>Find your trade. Build your team.</small></div></div>';
   const $stack = $('#stack'), $tabs = $('#tabs');
   setTimeout(() => $('#splash').classList.add('go'), EMBED ? 700 : 1300);
 
@@ -248,7 +248,7 @@
       const me = meCustomer();
       const tradesOnline = TH.TRADES.filter((tr) => S().traders.some((t) => t.trade === tr.id && t.online && t.status === 'verified'));
       return '<div class="mapwrap"><div class="lmap"></div></div>' +
-        '<div class="hometop"><div class="hello">' + TH_MARK(36) + '<div class="grow"><div class="muted sm">' + greet() + '</div><h1>' + esc(first(me.name)) + '</h1></div><span class="bellslot">' + bell('customer') + '</span></div>' +
+        '<div class="hometop"><div class="hello">' + TH_BADGE(42) + '<div class="grow"><div class="muted sm">' + greet() + '</div><h1>' + esc(first(me.name)) + '</h1></div><span class="bellslot">' + bell('customer') + '</span></div>' +
         '<button class="urgentbar" data-act="urgent"><i></i><span class="grow">Emergency? <b>Get someone now</b></span>' + I('next', 15) + '</button>' +
         '<button class="searchbar" data-act="post">' + I('search', 20) + 'What do you need doing?</button>' +
         '<div class="chips">' + [['all', 'hammer', 'All trades']].concat(tradesOnline.map((t) => [t.id, t.icon, t.name])).map(([id, ic, n]) => '<button class="chip ' + (ui.homeFilter === id ? 'on' : '') + '" data-act="hfilter" data-id="' + id + '">' + I(ic, 16) + esc(n) + '</button>').join('') + '</div></div>' +
@@ -477,7 +477,7 @@
         '<div class="list" style="margin-top:12px">' + [['send', 'Know a good trade? Invite them', 'invite'], ['bell', 'Notifications', 'notes'], ['star', 'Saved trades'], ['home', 'My addresses'], ['shield', 'How we check trades'], ['chat', 'Help and support'], ['doc', 'Terms and privacy']].map(([ic, l, act]) => '<button class="mrow" ' + (act ? 'data-act="' + act + '"' : '') + '>' + I(ic, 20) + '<span class="grow">' + l + '</span>' + I('next', 17) + '</button>').join('') +
         '<button class="mrow" data-act="ideas">' + I('sparkle', 20) + '<span class="grow">Suggest a feature</span>' + I('next', 17) + '</button>' +
         '<button class="mrow" data-act="reset">' + I('refresh', 20) + '<span class="grow">Restart the demo</span></button></div>' +
-        '<p class="muted xs" style="margin-top:22px">ON SITE. Version 1.0</p></div></div>';
+        '<div class="brandfoot">' + TH_WORDMARK(22) + '<p class="muted xs">Built for the trade. Version 1.0</p></div></div></div>';
     },
   };
 
@@ -674,7 +674,7 @@
   SCREENS.feed = {
     render() {
       const me = meTrader();
-      return '<div class="top" style="padding-bottom:14px">' + TH_MARK(36) + '<div class="grow"><div class="muted sm">' + greet() + '</div><h1 style="font-size:24px">' + esc(first(me.name)) + '</h1></div><button class="ib" data-act="fview" data-id="' + (ui.feedView === 'list' ? 'map' : 'list') + '" aria-label="Switch view">' + I(ui.feedView === 'list' ? 'map' : 'list', 20) + '</button><span class="bellslot">' + bell('trade') + '</span></div>' +
+      return '<div class="top" style="padding-bottom:14px">' + TH_BADGE(42) + '<div class="grow"><div class="muted sm">' + greet() + '</div><h1 style="font-size:24px">' + esc(first(me.name)) + '</h1></div><button class="ib" data-act="fview" data-id="' + (ui.feedView === 'list' ? 'map' : 'list') + '" aria-label="Switch view">' + I(ui.feedView === 'list' ? 'map' : 'list', 20) + '</button><span class="bellslot">' + bell('trade') + '</span></div>' +
         '<div class="scroll" id="fscroll"><div class="pad">' +
         '<button class="avail ' + (me.online ? 'on' : '') + '" data-act="online" style="width:100%;text-align:left" id="avail"><div class="grow"><b>' + (me.online ? 'Available for work' : 'You\'re offline') + '</b><span>' + (me.online ? 'Customers within ' + ui.feedRadius + ' miles can see you on the map' : 'Go online to show up on the live map') + '</span></div><span class="tog ' + (me.online ? 'on' : '') + '"></span></button>' +
         '<button class="ftrow" data-act="freetom" id="ftrow"><div class="grow"><b>Free tomorrow</b><span>Firms short of hands tomorrow see you first</span></div><span class="tog sm ' + (me.freeTomorrow ? 'on' : '') + '"></span></button>' +
@@ -823,7 +823,7 @@
         '<button class="mrow" data-act="ideas">' + I('sparkle', 20) + '<span class="grow">Suggest a feature</span>' + I('next', 17) + '</button>' +
         '<button class="mrow" data-act="mode" data-mode="customer">' + I('home', 20) + '<span class="grow">Open the customer app</span>' + I('next', 17) + '</button>' +
         '<button class="mrow" data-act="reset">' + I('refresh', 20) + '<span class="grow">Restart the demo</span></button></div>' +
-        '<p class="muted xs" style="margin-top:22px">ON SITE. Version 1.0</p></div></div>';
+        '<div class="brandfoot">' + TH_WORDMARK(22) + '<p class="muted xs">Built for the trade. Version 1.0</p></div></div></div>';
     },
   };
 

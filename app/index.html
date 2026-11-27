@@ -17,7 +17,7 @@ html,body{height:100%}
 body{background:var(--ink);color:var(--text);font:15px/1.45 var(--body);-webkit-font-smoothing:antialiased;overflow:hidden}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 input,textarea,select{font:inherit;color:inherit}
-h1,h2,h3{font-family:var(--display);font-weight:600;letter-spacing:-.01em;line-height:1.12}
+h1,h2,h3{font-family:var(--display);font-weight:700;letter-spacing:-.01em;line-height:1.12}
 
 /* ---------- stage and device ---------- */
 .stage{height:100%;display:grid;place-items:center;background:radial-gradient(1200px 700px at 50% 30%,#191a16 0%,var(--ink) 60%);overflow:auto;padding:28px 16px}
@@ -56,7 +56,7 @@ body.bare #app{top:0}
 .scr.fade.enter{opacity:0;transform:none}
 .top{padding:58px 20px 10px;display:flex;align-items:center;gap:12px;flex:none}
 body.bare .top{padding-top:calc(env(safe-area-inset-top,0px) + 14px)}
-.top h1{font-size:28px;flex:1}
+.top h1{font-size:28px;flex:1;font-weight:800;letter-spacing:-.02em}
 .top .sub{color:var(--muted);font-size:13px;margin-top:2px}
 .nav{display:flex;align-items:center;gap:8px;padding:56px 12px 6px;flex:none;min-height:100px}
 body.bare .nav{padding-top:calc(env(safe-area-inset-top,0px) + 10px);min-height:56px}
@@ -137,7 +137,7 @@ a.btn{text-decoration:none}
 body.bare .hometop{padding-top:calc(env(safe-area-inset-top,0px) + 10px)}
 .hometop>*{pointer-events:auto}
 .hello{display:flex;align-items:center;gap:12px;padding:0 20px 12px}
-.hello h1{font-size:24px}
+.hello h1{font-size:26px;font-weight:800;letter-spacing:-.02em}
 .searchbar{margin:0 20px 12px;height:52px;border-radius:16px;background:var(--panel);display:flex;align-items:center;gap:10px;padding:0 16px;color:var(--muted);font-size:15px;width:calc(100% - 40px);box-shadow:0 12px 30px -10px rgba(0,0,0,.6)}
 .searchbar .ico{color:var(--hi)}
 .tpin{width:34px;height:34px;border-radius:50%;background:#0B0C0A;border:1.5px solid var(--hi);color:var(--hi);display:grid;place-items:center;box-shadow:0 6px 16px rgba(0,0,0,.5);transition:transform .3s var(--spring)}
@@ -334,7 +334,9 @@ body.bare .toast{top:calc(env(safe-area-inset-top,0px) + 8px)}
 .splash.go{opacity:0;visibility:hidden}
 .splash .in{display:flex;flex-direction:column;align-items:center;gap:16px;animation:rise 1s var(--ease)}
 .splash .th-wordmark{font-size:26px}
-.splash small{color:var(--muted);font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+.splash small{color:var(--hi-ink);font-family:var(--display);font-weight:800;font-size:13px;letter-spacing:.02em;text-transform:uppercase;margin-top:6px}
+.th-badge{border-radius:10px;flex:none;display:block}
+.brandfoot{margin-top:30px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;opacity:.9}
 @keyframes rise{from{opacity:0;transform:translateY(14px) scale(.96)}}
 .rstars{display:flex;gap:8px;justify-content:center;margin:14px 0}
 .rstars button{color:var(--line-2);transition:transform .3s var(--spring),color .2s}
