@@ -11,6 +11,7 @@
     { id: 'overview', label: 'Overview', icon: 'chart', lede: 'The marketplace right now, across the launch area.' },
     { id: 'verification', label: 'Verification', icon: 'shield', lede: 'Every trade passes ID, insurance and accreditation checks before they appear on the map.' },
     { id: 'jobs', label: 'Jobs', icon: 'briefcase', lede: 'Every job posted, who applied, who was hired and what was said.' },
+    { id: 'payments', label: 'Payments', icon: 'pound', lede: 'Every booking paid through the app, what is held until sign-off and the ON SITE fee on each one.' },
     { id: 'trades', label: 'Trades', icon: 'hammer', lede: 'The verified trades on ON SITE and the ones waiting to join.' },
     { id: 'reports', label: 'Reports', icon: 'flag', lede: 'Trust and safety reports from customers and trades.' },
     { id: 'areas', label: 'Areas', icon: 'map', lede: 'Where jobs are coming from and where more trades are needed.' },
@@ -20,7 +21,7 @@
     open: ['Open', 'hi'], hired: ['Hired', 'lt'], onway: ['On the way', 'lt'], started: ['In progress', 'lt'],
     done: ['Complete', 'off'], cancelled: ['Cancelled', 'off'],
   };
-  const FEED_ICON = { post: 'briefcase', apply: 'send', hire: 'check', review: 'star', signup: 'user', verify: 'shield', online: 'locate', start: 'van', done: 'check' };
+  const FEED_ICON = { post: 'briefcase', apply: 'send', hire: 'check', review: 'star', signup: 'user', verify: 'shield', online: 'locate', start: 'van', done: 'check', pay: 'pound', change: 'plus', refer: 'send', report: 'flag' };
 
   let view = 'overview';
   let map = null, markerLayer = null;
@@ -48,6 +49,22 @@
     let h = 7; for (const c of t.id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
     const k = 2 + h % (t.jobsDone > 80 ? 7 : 16); // busy trades joined early (Mar to Sep 2025), the rest by Jun 2026
     return MONTHS[k % 12] + ' ' + (2025 + Math.floor(k / 12));
+  }
+  const tickTag = (t) => t.tick ? `<span class="tick ${t.tick === 'qualified' ? 'q' : 'x'}">${I('check', 13)}${t.tick === 'qualified' ? 'Qualified' : 'Experience'}</span>` : '';
+  const gbp = (n) => { n = Math.round((n || 0) * 100) / 100; return '£' + n.toLocaleString('en-GB', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); };
+  const shortDate = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  function payStats() {
+    const pays = S().jobs.filter((j) => j.pay);
+    const sum = (a, k) => a.reduce((x, j) => x + (j.pay[k] || 0), 0);
+    const live = pays.filter((j) => j.pay.state !== 'refunded'), held = pays.filter((j) => j.pay.state === 'held');
+    const out = pays.filter((j) => j.pay.state === 'released' || j.pay.state === 'paid'), refunds = pays.filter((j) => j.pay.state === 'refunded');
+    return { pays, live, held, out, refunds, gross: sum(live, 'amount'), fees: sum(live, 'fee'), heldAmt: sum(held, 'amount'), outAmt: sum(out, 'payout'), refundAmt: sum(refunds, 'amount') };
+  }
+  function kpiHTML(list, prefix) {
+    return list.map(([id, l, v, d]) => {
+      const k = prefix + id, flash = lastKpi[k] !== undefined && lastKpi[k] !== v; lastKpi[k] = v;
+      return `<div class="kpi"><div class="l">${l}</div><div class="v num ${flash ? 'flash' : ''}">${v}</div><div class="d">${d}</div></div>`;
+    }).join('');
   }
   const ratingTxt = (t) => t.reviews ? `${t.rating.toFixed(1)} <span class="muted">(${t.reviews})</span>` : '<span class="muted">New</span>';
   function toast(msg) {
@@ -80,7 +97,7 @@
   /* ---------- nav and shell ---------- */
   function renderNav() {
     const m = metrics();
-    const counts = { verification: [m.pending.length, m.pending.length > 0], jobs: [m.openJobs.length, false], reports: [m.openReports.length, m.openReports.length > 0] };
+    const counts = { verification: [m.pending.length, m.pending.length > 0], jobs: [m.openJobs.length, false], payments: [payStats().held.length, false], reports: [m.openReports.length, m.openReports.length > 0] };
     $('#nav').innerHTML = VIEWS.map((v) => {
       const c = counts[v.id];
       return `<a href="#${v.id}" class="${v.id === view ? 'on' : ''}">${I(v.icon, 18)}<span class="lb">${v.label}</span>${c ? `<span class="count ${c[1] ? 'hot' : ''}">${c[0]}</span>` : ''}</a>`;
@@ -108,6 +125,7 @@
         </div>
         <div class="stack">
           <div><div class="sec-head"><h2 class="h2">Needs you</h2></div><div class="attn" id="attn"></div></div>
+          <div><div class="sec-head"><h2 class="h2">Money</h2><a class="linkbtn" href="#payments">Payments</a></div><div class="pair money" id="money"></div></div>
           <div><div class="sec-head"><h2 class="h2">Who's posting</h2><span class="sub">Share of jobs</span></div><div class="kinds" id="kinds"></div></div>
           <div><div class="sec-head"><h2 class="h2">Live activity</h2><span class="sub" id="feedcount"></span></div><ul class="feed" id="feed"></ul></div>
         </div>
@@ -124,10 +142,12 @@
       ['online', 'Trades online', m.online, `of ${m.verified} verified`],
       ['pending', 'Waiting verification', m.pending.length, m.pending.length ? 'Oldest joined ' + m.pending.slice().sort(byOldest)[0].since.toLowerCase() : 'Queue clear'],
     ];
-    $('#kpis').innerHTML = k.map(([id, l, v, d]) => {
-      const flash = lastKpi[id] !== undefined && lastKpi[id] !== v; lastKpi[id] = v;
-      return `<div class="kpi"><div class="l">${l}</div><div class="v num ${flash ? 'flash' : ''}">${v}</div><div class="d">${d}</div></div>`;
-    }).join('');
+    $('#kpis').innerHTML = kpiHTML(k, '');
+  }
+  function renderMoney() {
+    const p = payStats();
+    $('#money').innerHTML = `<div><div class="l">Paid through ON SITE</div><div class="v num">${gbp(p.gross)}</div><div class="sub">${p.live.length} bookings, ${gbp(p.heldAmt)} held</div></div>
+      <div><div class="l">ON SITE fees</div><div class="v num">${gbp(p.fees)}</div><div class="sub">${Math.round(TH.FEE_RATE * 100)}% placeholder rate</div></div>`;
   }
   function renderAttn() {
     const m = metrics();
@@ -240,7 +260,7 @@
     $('#kinds').innerHTML = rows.map((r) => `<a href="#jobs" data-kind="${r.k}"><span class="kl">${r.k === 'Trade' ? 'Trades hiring trades' : r.k + 's'}</span><span class="kb"><i style="width:${(r.c / max * 100).toFixed(1)}%"></i></span><span class="kv num">${Math.round(r.c / n * 100)}%</span></a>`).join('');
     $$('#kinds [data-kind]').forEach((a) => a.onclick = () => { Object.assign(jobFilter, { q: '', status: 'all', trade: 'all', area: 'all', kind: a.dataset.kind }); });
   }
-  function updateOverview() { renderKpis(); renderAttn(); renderKinds(); renderFeed(); renderMarkers(); renderChart(); }
+  function updateOverview() { renderKpis(); renderAttn(); renderMoney();renderKinds(); renderFeed(); renderMarkers(); renderChart(); }
 
   /* ---------- jobs ---------- */
   function jobsHTML() {
@@ -284,6 +304,78 @@
     renderJobRows();
   }
 
+  /* ---------- payments ---------- */
+  const PAY_STATE = { held: ['Held', 'hi'], released: ['Released', 'lt'], paid: ['Paid out', 'ok'], refunded: ['Refunded', 'off'] };
+  const payState = (k) => { const s = PAY_STATE[k] || [k, 'off']; return `<span class="state ${s[1]}">${s[0]}</span>`; };
+  const payFilter = { q: '', state: 'all' };
+  function paymentsHTML() {
+    const opt = (v, l, cur) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`;
+    return `<div class="kpis k5" id="paykpis"></div>
+      <p class="note paynote">Fee rate ${Math.round(TH.FEE_RATE * 100)}% is a placeholder until the founders agree pricing. Customer money held for trades is not ON SITE revenue; only the fee is.</p>
+      <div class="toolbar">
+        <label class="search">${I('search', 16)}<input class="field" id="pq" placeholder="Search references, jobs, customers or trades" value="${esc(payFilter.q)}"></label>
+        <select class="field" id="ps">${[['all', 'All payments'], ['held', 'Held'], ['released', 'Released'], ['paid', 'Paid out'], ['refunded', 'Refunded']].map(([v, l]) => opt(v, l, payFilter.state)).join('')}</select>
+        <span class="count" id="pcount"></span></div>
+      <div class="tablewrap"><table><thead><tr><th>Ref</th><th>Job</th><th>Customer</th><th>Trade</th><th class="r">Booking</th><th class="r">Fee</th><th class="r">Trade payout</th><th class="gap-l">State</th><th>Date</th></tr></thead><tbody id="pbody"></tbody></table></div>
+      <div class="sec-head" style="margin-top:44px"><div><h2 class="h2">Audit log</h2><div class="sub">Refunds and verification decisions made at HQ, newest first</div></div><span class="sub" id="auditcount"></span></div>
+      <div id="audit"></div>`;
+  }
+  function renderPayKpis() {
+    const p = payStats();
+    $('#paykpis').innerHTML = kpiHTML([
+      ['gross', 'Work paid through ON SITE', gbp(p.gross), `${p.live.length} ${p.live.length === 1 ? 'booking' : 'bookings'}, refunds left out`],
+      ['fees', 'ON SITE fees', gbp(p.fees), `${Math.round(TH.FEE_RATE * 100)}% of each booking`],
+      ['held', 'Held now', gbp(p.heldAmt), p.held.length ? `${p.held.length} waiting for sign-off` : 'Nothing held'],
+      ['out', 'Paid out to trades', gbp(p.outAmt), `${p.out.length} released or paid`],
+      ['refunds', 'Refunds', p.refunds.length, p.refunds.length ? gbp(p.refundAmt) + ' returned' : 'None so far'],
+    ], 'p-');
+  }
+  function renderPayRows() {
+    const f = payFilter, q = f.q.trim().toLowerCase();
+    const rows = payStats().pays.filter((j) => (f.state === 'all' || j.pay.state === f.state) &&
+      (!q || [j.ref, j.title, TH.customer(j.customerId).name, j.hiredId ? TH.trader(j.hiredId).name : '', j.hiredId ? TH.trader(j.hiredId).business : ''].join(' ').toLowerCase().includes(q)))
+      .sort((a, b) => b.pay.heldAt - a.pay.heldAt);
+    $('#pbody').innerHTML = rows.length ? rows.map((j) => {
+      const c = TH.customer(j.customerId), h = j.hiredId && TH.trader(j.hiredId), p = j.pay, ex = (j.extras || []).reduce((a, x) => a + x.amount, 0);
+      return `<tr data-pay="${j.id}" class="${p.state === 'refunded' ? 'refunded' : ''}"><td class="num muted">${j.ref}</td><td><div class="t1">${esc(j.title)}</div><div class="t2">${esc(TH.trade(j.trade).name)}${ex ? `, ${gbp(ex)} extra work` : ''}</div></td>
+        <td>${esc(c.name)}<div class="t2">${esc(c.kind)}</div></td><td>${h ? `${esc(h.name)}<div class="t2">${esc(h.business)}</div>` : '<span class="muted">Not set</span>'}</td>
+        <td class="r num">${gbp(p.amount)}</td><td class="r num">${gbp(p.fee)}</td><td class="r num">${gbp(p.payout)}</td><td class="gap-l">${payState(p.state)}</td><td class="num">${shortDate(p.heldAt)}<div class="t2">${lastPayStep(p)}</div></td></tr>`;
+    }).join('') : `<tr><td colspan="9" class="empty">No payments match those filters.</td></tr>`;
+    $('#pcount').textContent = rows.length + (rows.length === 1 ? ' payment' : ' payments');
+    $$('#pbody tr[data-pay]').forEach((tr) => tr.onclick = () => openDrawer('pay', tr.dataset.pay));
+  }
+  function lastPayStep(p) {
+    const [l, at] = p.state === 'refunded' ? ['Refunded', p.refundedAt] : p.state === 'paid' ? ['Paid out', p.paidAt || p.releasedAt] : p.state === 'released' ? ['Released', p.releasedAt] : ['Paid', p.heldAt];
+    const a = TH.ago(at); return l + ' ' + (/^(Just now|Yesterday)$/.test(a) ? a.toLowerCase() : a);
+  }
+  function renderAudit() {
+    const a = S().audit || [];
+    $('#auditcount').textContent = a.length + (a.length === 1 ? ' entry' : ' entries');
+    $('#audit').innerHTML = a.length ? `<div class="tablewrap"><table style="min-width:640px"><thead><tr><th>Who</th><th>Action</th><th>About</th><th>When</th></tr></thead><tbody>
+      ${a.map((x) => `<tr style="cursor:default"><td><div class="who-cell">${av({ name: x.who })}<span>${esc(x.who)}</span></div></td><td>${esc(x.action)}</td><td class="muted">${esc(x.about)}</td><td class="num muted">${TH.ago(x.at)}</td></tr>`).join('')}</tbody></table></div>`
+      : '<div class="empty" style="text-align:left;padding:18px 0;border-top:1px solid var(--line)">Nothing logged yet.</div>';
+  }
+  function renderPayments() { renderPayKpis(); renderPayRows(); renderAudit(); }
+  function bindPayments() {
+    $('#pq').oninput = (e) => { payFilter.q = e.target.value; renderPayRows(); };
+    $('#ps').onchange = (e) => { payFilter.state = e.target.value; renderPayRows(); };
+    renderPayments();
+  }
+  function payTimeline(j) {
+    const p = j.pay, c = TH.customer(j.customerId), h = j.hiredId && TH.trader(j.hiredId), who = h ? h.name : 'the trade';
+    const done = [['Paid and held', p.heldAt, `${c.name} paid with ${p.method}. Held by ON SITE until the work is signed off.`, 'check']];
+    (j.extras || []).forEach((x) => done.push(['Extra work approved', x.at, `${gbp(x.amount)} added: ${x.text}`, 'plus']));
+    if (p.releasedAt) done.push(['Released', p.releasedAt, `Signed off. ${gbp(p.payout)} on its way to ${who}, ${gbp(p.fee)} ON SITE fee.`, 'check']);
+    if (p.state === 'paid') done.push(['Paid out', p.paidAt || p.releasedAt, `${gbp(p.payout)} paid into ${h ? h.business : 'the trade'}'s bank account.`, 'check']);
+    if (p.state === 'refunded') done.push(['Refunded', p.refundedAt, `${gbp(p.amount)} returned to ${c.name}. ${who} is not paid for this booking and no fee is taken.`, 'refresh']);
+    done.sort((a, b) => a[1] - b[1]);
+    const pend = [];
+    if (p.state === 'held') pend.push(['Released', 'Waiting for the customer to sign the work off']);
+    if (p.state === 'held' || p.state === 'released') pend.push(['Paid out', p.state === 'released' ? 'Payout on its way to ' + who : 'After sign-off']);
+    return `<div class="tl">${done.map(([t, at, d, ic]) => `<div class="${ic === 'refresh' ? 'rf' : ''}">${I(ic, 16)}<div><div>${t}</div><div class="sub">${esc(d)}</div></div><time>${TH.dayLabel(at)}, ${TH.clock(at)}</time></div>`).join('')}
+      ${pend.map(([t, d]) => `<div class="pend">${I('clock', 16)}<div><div>${t}</div><div class="sub">${esc(d)}</div></div><time></time></div>`).join('')}</div>`;
+  }
+
   /* ---------- trades ---------- */
   function tradesHTML() {
     const opt = (v, l, cur) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`;
@@ -300,9 +392,9 @@
     const rows = s.traders.filter((t) => (f.trade === 'all' || t.trade === f.trade) && (f.status === 'all' || st(t) === f.status) &&
       (!q || [t.name, t.business, t.area, TH.trade(t.trade).name].join(' ').toLowerCase().includes(q)))
       .sort((a, b) => (a.status === 'pending') - (b.status === 'pending') || b.jobsDone - a.jobsDone);
-    $('#tbody').innerHTML = rows.length ? rows.map((t) => `<tr data-t="${t.id}"><td><div class="who-cell">${av(t)}<div><div class="t1">${esc(t.name)}</div><div class="t2">${esc(t.business)}</div></div></div></td>
-      <td>${esc(TH.trade(t.trade).name)}</td><td>${esc(t.area)}</td><td class="num">${ratingTxt(t)}</td><td class="r num">${t.jobsDone || '<span class="muted">0</span>'}</td>
-      <td class="r num">${t.status === 'verified' ? t.responseMins + ' min' : '<span class="muted">n/a</span>'}</td><td>${traderState(t)}</td><td class="muted">${joined(t)}</td></tr>`).join('')
+    $('#tbody').innerHTML = rows.length ? rows.map((t) => `<tr data-t="${t.id}"><td><div class="who-cell">${av(t)}<div><div class="t1">${esc(t.name)}</div><div class="t2">${esc(t.business)}${t.business_type ? ', ' + esc(t.business_type.toLowerCase()) : ''}</div></div></div></td>
+      <td>${esc(TH.trade(t.trade).name)}<div class="t2">${tickTag(t)}</div></td><td>${esc(t.area)}</td><td class="num">${ratingTxt(t)}</td><td class="r num">${t.jobsDone || '<span class="muted">0</span>'}</td>
+      <td class="r num">${t.status === 'verified' ? t.responseMins + ' min' : '<span class="muted">n/a</span>'}</td><td>${traderState(t)}${t.status === 'verified' ? `<div class="t2">${esc(TH.availLabel(t))}</div>` : ''}</td><td class="muted">${joined(t)}</td></tr>`).join('')
       : `<tr><td colspan="8" class="empty">No trades match those filters.</td></tr>`;
     $('#tcount').textContent = rows.length + (rows.length === 1 ? ' trade' : ' trades');
     $$('#tbody tr[data-t]').forEach((tr) => tr.onclick = () => openDrawer('trader', tr.dataset.t));
@@ -379,9 +471,9 @@
   function reportsHTML() {
     const s = S(), open = s.reports.filter((r) => r.status === 'open'), done = s.reports.filter((r) => r.status !== 'open').concat(PAST_REPORTS);
     const row = (r) => {
-      const ref = (r.about.match(/TH-\d+/) || [])[0], j = ref && s.jobs.find((x) => x.ref === ref);
-      return `<div class="rep ${r.status === 'open' ? '' : 'res'}">${I('flag', 18)}<div><b style="font-weight:500">${esc(r.about)}</b> <span class="sub">${TH.ago(r.at)}</span><p>${esc(r.text)}</p>
-        ${j ? `<button class="linkbtn" data-openjob="${j.id}" style="margin-top:8px">Open the job</button>` : ''}</div>
+      const ref = (String(r.about).match(/TH-\d+/) || [])[0], j = (r.jobId && TH.job(r.jobId)) || (ref && s.jobs.find((x) => x.ref === ref));
+      return `<div class="rep ${r.status === 'open' ? '' : 'res'}">${I('flag', 18)}<div><b style="font-weight:500">${esc(r.about)}</b> <span class="sub">${r.kind ? `<span class="rkind">${esc(r.kind)}</span>, ` + TH.ago(r.at).replace(/^(Just now|Yesterday)$/, (m) => m.toLowerCase()) : TH.ago(r.at)}</span><p>${esc(r.text)}</p>
+        ${j ? `<button class="linkbtn" data-openjob="${j.id}" style="margin-top:8px">Open job ${j.ref}</button>` : ''}</div>
         ${r.status === 'open' ? `<button class="btn" data-res="${r.id}">Mark resolved</button>` : '<span class="state off">Resolved</span>'}</div>`;
     };
     return `<div class="sec-head"><h2 class="h2">Open</h2><span class="sub">${open.length} to review</span></div>
@@ -609,8 +701,9 @@
           <section><dl class="dl-grid"><dt>Customer</dt><dd>${esc(c.name)} <span class="muted">${esc(c.kind)}</span></dd><dt>Where</dt><dd>${esc(j.area)}, ${esc(j.postcode)}</dd>
             <dt>Posted</dt><dd>${TH.ago(j.postedAt)}</dd><dt>${j.dayRate ? 'Day rate' : 'Budget'}</dt><dd>${esc(TH.priceLabel(j))}</dd>
             <dt>Start date</dt><dd>${j.start ? TH.dayLabel(j.start) : esc(j.when)}</dd>${j.duration ? `<dt>Duration</dt><dd>${esc(j.duration)}</dd>` : ''}
-            ${h ? `<dt>Hired</dt><dd>${esc(h.name)}, ${TH.money(j.agreed)} agreed</dd>` : ''}${j.scheduledFor && j.status !== 'done' ? `<dt>Booked for</dt><dd>${TH.dayLabel(j.scheduledFor)}, ${TH.clock(j.scheduledFor)}</dd>` : ''}
+            ${h ? `<dt>Hired</dt><dd>${esc(h.name)}, ${TH.money(j.agreed)} agreed</dd>` : ''}${h && j.address ? `<dt>Address</dt><dd>${esc(j.address)}<div class="sub">Shared with the hired trade only</div></dd>` : ''}${j.scheduledFor && j.status !== 'done' ? `<dt>Booked for</dt><dd>${TH.dayLabel(j.scheduledFor)}, ${TH.clock(j.scheduledFor)}</dd>` : ''}
             <dt>Seen by</dt><dd>${j.views} trades</dd></dl></section>
+          ${j.pay ? `<section><div class="lbl">Payment</div><div class="payline"><span class="num">${gbp(j.pay.amount)}</span><span class="muted">${gbp(j.pay.fee)} fee</span>${payState(j.pay.state)}<button class="linkbtn" id="openpay">View payment</button></div></section>` : ''}
           ${j.desc ? `<section><div class="lbl">Description</div><p style="margin:0;color:var(--text-2)">${esc(j.desc)}</p></section>` : ''}
           ${j.review ? `<section><div class="lbl">Review</div><div>${'★'.repeat(j.review.stars)}<span class="muted">${'★'.repeat(5 - j.review.stars)}</span></div><p style="margin:6px 0 0;color:var(--text-2)">${esc(j.review.text)}</p></section>` : ''}
           <section><div class="lbl">${j.applications.length} ${j.applications.length === 1 ? 'application' : 'applications'}</div>
@@ -618,6 +711,29 @@
           ${convos.length ? `<section><div class="lbl">Conversations</div><div class="tabs">${convos.map((tid) => `<button data-tab="${tid}" class="${tid === drawer.tab ? 'on' : ''}">${esc(TH.trader(tid).name)}</button>`).join('')}</div>${threadHTML(TH.thread(j.id, drawer.tab))}</section>` : ''}
         </div>`;
       $$('[data-tab]', el).forEach((b) => b.onclick = () => { drawer.tab = b.dataset.tab; renderDrawer(); });
+      const op = $('#openpay', el); if (op) op.onclick = () => openDrawer('pay', j.id);
+    } else if (drawer.kind === 'pay') {
+      const j = TH.job(drawer.id); if (!j || !j.pay) return closeDrawer();
+      const p = j.pay, c = TH.customer(j.customerId), h = j.hiredId && TH.trader(j.hiredId), extras = j.extras || [];
+      const canRefund = p.state === 'held' || p.state === 'released';
+      const acts = !canRefund ? `<section style="display:flex;gap:10px"><button class="btn" id="pjob">Open the job</button></section>`
+        : drawer.confirm ? `<section class="confirm"><div style="font-weight:500">Refund ${gbp(p.amount)} to ${esc(c.name)}?</div>
+            <p class="sub">The full amount goes back to ${esc(p.method)}. ${h ? esc(h.name) : 'The trade'} will not be paid for this booking${p.state === 'released' ? ', even though it has been signed off' : ''}. The refund is recorded in the audit log under your name.</p>
+            <div class="acts"><button class="btn danger" id="pyes">Refund ${gbp(p.amount)}</button><button class="btn" id="pno">Keep the payment</button></div></section>`
+        : `<section style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn ghost-bad" id="prefund">Refund</button><button class="btn" id="pjob">Open the job</button></section>`;
+      el.innerHTML = `<div class="dh"><div><div class="sub">${j.ref}, payment</div><h3>${esc(j.title)}</h3><div style="margin-top:8px">${payState(p.state)}</div></div><button class="x" id="dx" aria-label="Close">${I('close', 16)}</button></div>
+        <div class="db">
+          <section><dl class="dl-grid"><dt>Customer</dt><dd>${esc(c.name)} <span class="muted">${esc(c.kind)}</span></dd><dt>Trade</dt><dd>${h ? `${esc(h.name)} <span class="muted">${esc(h.business)}</span>` : 'Not set'}</dd>
+            <dt>Paid with</dt><dd>${esc(p.method)}</dd>${j.hourly ? `<dt>Hourly</dt><dd class="num">${gbp(j.hourly.rate)} an hour, ${j.hourly.hours} hours</dd>` : ''}
+            <dt>Booking</dt><dd class="num">${gbp(p.amount)}</dd><dt>ON SITE fee</dt><dd class="num">${gbp(p.fee)} <span class="muted">${p.state === 'refunded' ? 'not taken, refunded' : Math.round(TH.FEE_RATE * 100) + '%, placeholder rate'}</span></dd><dt>Trade payout</dt><dd class="num">${gbp(p.payout)}${p.state === 'refunded' ? ' <span class="muted">not paid, refunded</span>' : ''}</dd></dl></section>
+          <section><div class="lbl">Timeline</div>${payTimeline(j)}</section>
+          <section><div class="lbl">Extra work</div>${extras.length ? `<div class="tl">${extras.map((x) => `<div>${I('plus', 16)}<div><div>${esc(x.text)}</div><div class="sub">Approved by ${esc(c.name)}</div></div><span class="num">${gbp(x.amount)}</span></div>`).join('')}</div>` : '<p class="muted" style="margin:0">No extra work added to this booking.</p>'}</section>
+          ${acts}
+        </div>`;
+      const pj = $('#pjob', el); if (pj) pj.onclick = () => openDrawer('job', j.id);
+      const pr = $('#prefund', el); if (pr) pr.onclick = () => { drawer.confirm = true; renderDrawer(); };
+      const pn = $('#pno', el); if (pn) pn.onclick = () => { drawer.confirm = false; renderDrawer(); };
+      const py = $('#pyes', el); if (py) py.onclick = () => { drawer.confirm = false; const amt = gbp(p.amount); TH.refund(j.id, 'Jay Ferguson'); toast(`Refund of ${amt} issued on ${j.ref}`); };
     } else {
       const t = TH.trader(drawer.id); if (!t) return closeDrawer();
       const work = S().jobs.filter((j) => j.hiredId === t.id).sort((a, b) => (b.doneAt || b.postedAt) - (a.doneAt || a.postedAt));
@@ -626,6 +742,7 @@
         <div class="db">
           <section><p style="margin:0;color:var(--text-2)">${esc(t.about)}</p></section>
           <section><dl class="dl-grid"><dt>Rating</dt><dd class="num">${ratingTxt(t)}</dd><dt>Jobs done</dt><dd class="num">${t.jobsDone}</dd><dt>Replies in</dt><dd>${t.status === 'verified' ? 'About ' + t.responseMins + ' min' : 'n/a'}</dd>
+            ${t.status === 'verified' ? `<dt>Availability</dt><dd>${esc(TH.availLabel(t))}</dd>` : ''}${t.tick ? `<dt>Tick</dt><dd>${tickTag(t)} <span class="muted">${t.tick === 'qualified' ? 'accreditation on file' : 'based on years in the trade'}</span></dd>` : ''}${t.business_type ? `<dt>Business</dt><dd>${esc(t.business_type)}</dd>` : ''}
             <dt>Day rate</dt><dd class="num">${TH.money(t.dayRate)}</dd><dt>In the trade</dt><dd>${t.years} years</dd><dt>Joined</dt><dd>${joined(t)}</dd>${earned ? `<dt>Earned here</dt><dd class="num">${TH.money(earned)} <span class="muted">no lead fees</span></dd>` : ''}</dl></section>
           <section><div class="lbl">Checks</div>${t.docs.map((d) => `<div style="display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)">${I(d.status === 'approved' ? 'check' : d.status === 'rejected' ? 'close' : 'clock', 16)}<div><div>${esc(d.type)}</div><div class="sub">${esc(d.detail)}</div></div></div>`).join('')}</section>
           ${work.length ? `<section><div class="lbl">Work through ON SITE</div>${work.slice(0, 6).map((j) => `<div style="display:flex;gap:12px;padding:9px 0;border-top:1px solid var(--line)"><div style="flex:1"><div>${esc(j.title)}</div><div class="sub">${esc(TH.customer(j.customerId).name)}, ${esc(j.area)}</div></div><div style="text-align:right"><div class="num">${TH.money(j.agreed)}</div>${state(j.status)}</div></div>`).join('')}</section>` : ''}
@@ -646,7 +763,7 @@
     renderNav(); renderMeta();
     const root = $('#view');
     if (map && view !== 'overview') { map.remove(); map = null; }
-    const html = { overview: overviewHTML, verification: verificationHTML, jobs: jobsHTML, trades: tradesHTML, reports: reportsHTML, areas: areasHTML, grow: growHTML }[view]();
+    const html = { overview: overviewHTML, verification: verificationHTML, jobs: jobsHTML, payments: paymentsHTML, trades: tradesHTML, reports: reportsHTML, areas: areasHTML, grow: growHTML }[view]();
     if (view === 'overview' && map) { updateOverview(); return; }
     root.innerHTML = `<div class="view ${renderView.last === view ? 'still' : ''}">${html}</div>`;
     renderView.last = view;
@@ -657,6 +774,7 @@
     }
     if (view === 'jobs') bindJobs();
     if (view === 'trades') bindTrades();
+    if (view === 'payments') bindPayments();
     if (view === 'verification') bindVerification();
     if (view === 'reports') bindReports();
     if (view === 'grow') bindGrow();
@@ -666,6 +784,7 @@
     if (view === 'overview' && map) updateOverview();
     else if (view === 'jobs') renderJobRows();
     else if (view === 'trades') renderTradeRows();
+    else if (view === 'payments') renderPayments();
     else renderView();
     renderDrawer();
   }
@@ -674,6 +793,7 @@
     const next = VIEWS.some((x) => x.id === v) ? v : 'overview';
     if (next !== view || !$('#view').children.length) { view = next; if (map) { map.remove(); map = null; } renderView(); window.scrollTo(0, 0); }
     if (arg && next === 'jobs') { const j = S().jobs.find((x) => x.ref === arg || x.id === arg); if (j) openDrawer('job', j.id); }
+    if (arg && next === 'payments') { const j = S().jobs.find((x) => (x.ref === arg || x.id === arg) && x.pay); if (j) openDrawer('pay', j.id); }
     if (arg && next === 'trades') { const t = TH.trader(arg); if (t) openDrawer('trader', t.id); }
     if (arg && next === 'verification' && TH.trader(arg)) { verifySel = arg; verifyDoc = 0; renderView(); }
   }

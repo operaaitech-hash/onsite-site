@@ -37,6 +37,14 @@
     if (diff === -1) return 'Yesterday';
     return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   }
+  /* Platform fee on paid bookings. The rate is a placeholder until the founders agree it. */
+  const FEE_RATE = 0.10;
+  const DAYS = { 'Half a day': 0.5, '1 day': 1, '2 to 3 days': 3, 'About a week': 5, 'Two weeks or more': 10 };
+  const daysOf = (d) => DAYS[d] || 1;
+  /* Location privacy: public positions snap to a grid of roughly 0.2 mile cells, so the true spot is never shown. */
+  const CELL = [0.0029, 0.0046];
+  const snap = (p) => [(Math.floor(p[0] / CELL[0]) + 0.5) * CELL[0], (Math.floor(p[1] / CELL[1]) + 0.5) * CELL[1]];
+  const STREETS = ['Ditton Road', 'Ewell Road', 'Claremont Road', 'Maple Road', 'Lovelace Gardens', 'Kingston Road', 'Hook Road', 'Portsmouth Road', 'Ashcombe Avenue', 'Raeburn Avenue', 'Elmbridge Road', 'Victoria Road'];
   const atDay = (offset, h, m) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + offset); d.setHours(h, m || 0, 0, 0); return d.getTime(); };
 
   /* ---------- reference data ---------- */
@@ -137,6 +145,14 @@
       if (t.accred) t.docs.push(doc('Accreditation', t.accred));
       if (!t.about) t.about = 'Local, insured and fully verified on ON SITE. Free quotes, tidy work and a proper finish.';
       if (!t.dayRate) t.dayRate = 200 + Math.round(r() * 12) * 10;
+      t.tick = t.accred ? 'qualified' : 'experience';
+      t.business_type = /Ltd|Builders|Kitchens|Electrical|Scaffolding/.test(t.business) && r() > 0.4 ? 'Limited company' : 'Sole trader';
+      t.privacy = 0.2; t.travel = 10;
+      const halfHour = (ms) => Math.ceil(ms / (30 * MIN)) * 30 * MIN;
+      t.avail = t.online ? (r() > 0.8 ? { mode: 'later', from: halfHour(Date.now() + (1 + r() * 2) * HOUR) } : { mode: 'now', until: halfHour(Date.now() + (2 + r() * 5) * HOUR) }) : { mode: 'off' };
+      if (t.id === 't1') t.avail = { mode: 'now', until: halfHour(Date.now() + 4 * HOUR) };
+      if (t.avail.mode === 'later') t.online = false;
+      t.alerts = { trades: [t.trade], radius: 10, onlyAvailable: true };
     });
 
     const customers = [
@@ -166,7 +182,8 @@
       return Object.assign({
         id: uid('j'), ref: 'TH-' + (refN++), status: 'open', postedAt: now - 2 * HOUR, budget: BUDGETS[1], when: WHEN[1],
         area: c.area, postcode: c.postcode, pos, applications: [], hiredId: null, scheduledFor: null, agreed: null,
-        startedAt: null, doneAt: null, review: null, photos: [], views: Math.round(10 + r() * 40),
+        startedAt: null, doneAt: null, review: null, photos: [], views: Math.round(10 + r() * 40), extras: [],
+        address: (2 + Math.floor(r() * 80)) + ' ' + STREETS[Math.floor(r() * STREETS.length)],
         start: atDay(1 + Math.floor(r() * 9), 8), duration: DURATIONS[Math.floor(r() * 3)], dayRate: null,
       }, o);
     };
@@ -221,6 +238,21 @@
         applications: [A('t1', (d + 3) * 1440, amt, '', 'hired')] }));
     });
 
+    // My Team history: work Dan's firm has booked through the app
+    [['t33', 'Labourer, two days on a rewire', 2, 9], ['t29', 'Labourer, chasing and clear up', 1, 16], ['t15', 'Make good after a rewire', 1, 23], ['t33', 'Labourer for a consumer unit swap', 1, 30], ['t2', 'Plumber to move a radiator for a rewire', 1, 37]].forEach(([tid, title, days, d]) => {
+      const tr = traders.find((x) => x.id === tid);
+      jobs.push(J({ customerId: 'c16', trade: tr.trade, title, desc: 'Booked from My Team.', status: 'done', hiredId: tid, dayRate: tr.dayRate, duration: days === 2 ? '2 to 3 days' : '1 day', budget: null, agreed: tr.dayRate, postedAt: now - (d + 2) * DAY, startedAt: now - d * DAY, doneAt: now - d * DAY + 8 * HOUR,
+        review: { stars: 5, text: ['Grafter, on time every day.', 'Reliable as always.', 'Tidy work, would book again.', 'Spot on.', 'Quick and clean.'][d % 5], at: now - d * DAY + 9 * HOUR },
+        applications: [A(tid, (d + 2) * 1440, tr.dayRate, '', 'hired')] }));
+    });
+    // payments: anything booked is paid through the app and held; finished work has been paid out
+    jobs.forEach((j) => {
+      if (!j.hiredId) return;
+      const amount = j.dayRate ? j.dayRate * (j.duration === '2 to 3 days' ? 2 : 1) : j.agreed;
+      const fee = Math.round(amount * FEE_RATE * 100) / 100;
+      j.pay = { amount, fee, payout: amount - fee, method: 'Visa ending 4242', heldAt: (j.postedAt || now) + HOUR, state: j.status === 'done' ? 'paid' : 'held', releasedAt: j.status === 'done' ? (j.doneAt || now) + HOUR : null };
+    });
+
     const threads = {};
     const thread = (job, tid, msgs) => { threads[job.id + '|' + tid] = msgs; };
     const emmaLeak = jobs[1], emmaBoard = jobs[0], rachel = jobs.find((j) => j.customerId === 'c2' && j.hiredId === 't1');
@@ -266,8 +298,12 @@
     const crate = { c1: [5.0, 4], c2: [4.9, 7], c3: [4.8, 3], c4: [4.7, 22], c5: [5.0, 2], c6: [4.4, 9], c7: [4.9, 5], c8: [4.6, 14], c9: [4.8, 3], c10: [5.0, 2], c11: [4.9, 4], c12: [5.0, 1], c13: [4.9, 31], c14: [4.8, 12], c15: [4.7, 9], c16: [5.0, 6] };
     customers.forEach((c) => { const x = crate[c.id] || [5, 1]; c.rating = x[0]; c.ratings = x[1]; c.paidOnTime = x[0] >= 4.7; });
     return {
-      v: 4, seededAt: now, traders, customers, jobs, threads, weeks, activity,
-      crew: ['t33', 't29'], foundingTarget: 100,
+      v: 5, seededAt: now, traders, customers, jobs, threads, weeks, activity,
+      crew: ['t33', 't29', 't15', 't2', 't4'], foundingTarget: 100,
+      audit: [
+        { at: now - 26 * HOUR, who: 'Jay Ferguson', action: 'Approved documents', about: 'Josh Kemp (Kemp Labour)' },
+        { at: now - 3 * DAY, who: 'Jack Lever', action: 'Approved documents', about: 'Callum Byrne (Byrne Groundworks)' },
+      ],
       me: { customerId: 'c1', traderId: 't1', tradeCustomerId: 'c16' }, notes: [], sims: [],
       ideas: [
         { id: 'i1', from: 'Gary Holt', text: 'Let me save jobs to look at later', at: now - 3 * DAY, votes: 14 },
@@ -289,7 +325,7 @@
       const raw = localStorage.getItem(KEY);
       if (raw) {
         const s = JSON.parse(raw);
-        if (s && s.v === 4 && Date.now() - s.seededAt < 36 * HOUR) return s;
+        if (s && s.v === 5 && Date.now() - s.seededAt < 36 * HOUR) return s;
       }
     } catch (e) { /* private mode */ }
     const s = seed();
@@ -326,16 +362,19 @@
       pos: [a[0] + (Math.random() - 0.5) * 0.004, a[1] + (Math.random() - 0.5) * 0.006],
       status: 'open', postedAt: Date.now(), applications: [], hiredId: null, scheduledFor: null, agreed: null, startedAt: null, doneAt: null, review: null,
       photos: d.photos || [], views: 0, dayRate: d.dayRate || null, start: d.start || null, duration: d.duration || null,
+      hourly: d.hourly || null, teamFirst: !!d.teamFirst, extras: [], address: (2 + Math.floor(Math.random() * 80)) + ' ' + STREETS[Math.floor(Math.random() * STREETS.length)],
     };
     s.jobs.unshift(j);
     log('post', trade(j.trade).name + ' job posted in ' + j.area + ': ' + j.title);
     // matching traders nearby apply over the next few seconds (never the demo trader, who applies by hand)
     j.repeat = d.repeat || null;
-    const matches = d.quiet ? [] : s.traders.filter((t) => t.trade === j.trade && t.status === 'verified' && t.id !== s.me.traderId)
+    let matches = d.quiet ? [] : s.traders.filter((t) => t.trade === j.trade && t.status === 'verified' && t.id !== s.me.traderId)
       .sort((x, y) => miles(x.pos, j.pos) - miles(y.pos, j.pos)).slice(0, 3);
+    if (j.teamFirst) { const team = (s.crew || []).map(trader).filter((t) => t && t.trade === j.trade); matches = team.concat(matches.filter((t) => !team.includes(t))).slice(0, 3); }
     const delays = [5000, 11000, 19000];
     matches.forEach((t, i) => s.sims.push({ kind: 'apply', jobId: j.id, traderId: t.id, dueAt: Date.now() + delays[i] }));
-    if (j.trade === trader(s.me.traderId).trade && c.id !== s.me.tradeCustomerId) notify('trade', 'New ' + trade(j.trade).name.toLowerCase() + ' job ' + milesLabel(miles(trader(s.me.traderId).pos, j.pos)) + ' away: ' + j.title, { job: j.id });
+    const meT = trader(s.me.traderId), al = meT.alerts || { trades: [meT.trade], radius: 10, onlyAvailable: false };
+    if (al.trades.includes(j.trade) && miles(meT.pos, j.pos) <= al.radius && (!al.onlyAvailable || (meT.avail && meT.avail.mode !== 'off')) && c.id !== s.me.tradeCustomerId) notify('trade', 'New ' + trade(j.trade).name.toLowerCase() + ' job ' + milesLabel(miles(trader(s.me.traderId).pos, j.pos)) + ' away: ' + j.title, { job: j.id });
     save();
     return j;
   }
@@ -370,10 +409,83 @@
     const a = j.applications.find((x) => x.traderId === traderId);
     j.agreed = a ? a.quote : j.agreed;
     j.scheduledFor = j.scheduledFor || atDay(1, 9, 0);
+    const meLost = traderId !== get().me.traderId && j.applications.some((x) => x.traderId === get().me.traderId);
     j.applications.forEach((x) => { x.status = x.traderId === traderId ? 'hired' : 'declined'; });
-    push(jobId, traderId, { from: 'sys', text: 'Job booked. ' + money(j.agreed) + (j.dayRate ? ' a day' : '') + ' agreed.' });
+    const amount = bookingTotal(j);
+    const fee = Math.round(amount * FEE_RATE * 100) / 100;
+    j.pay = { amount, fee, payout: amount - fee, method: 'Visa ending 4242', heldAt: Date.now(), state: 'held', releasedAt: null };
+    push(jobId, traderId, { from: 'sys', text: 'Job booked. ' + money(amount) + ' paid and held by ON SITE until the work is signed off.' });
+    if (meLost) notify('trade', 'Filled: ' + j.title + ' has been booked with another trade.', { job: j.id });
     log('hire', customer(j.customerId).name + ' hired ' + t.name + ', ' + money(j.agreed) + ' agreed');
     if (traderId === get().me.traderId) notify('trade', customer(j.customerId).name + ' hired you for ' + j.title, { job: j.id });
+    save();
+  }
+  function bookingTotal(j) {
+    if (j.hourly) return j.hourly.rate * j.hourly.hours;
+    if (j.dayRate) return (j.agreed || j.dayRate) * daysOf(j.duration);
+    return j.agreed || 0;
+  }
+  function setFee(p) { p.fee = Math.round(p.amount * FEE_RATE * 100) / 100; p.payout = p.amount - p.fee; }
+  /* Customer signs the work off: the held payment is released and paid out to the trade. */
+  function releasePay(jobId) {
+    const j = job(jobId); if (!j || !j.pay || j.pay.state !== 'held') return;
+    j.pay.state = 'released'; j.pay.releasedAt = Date.now();
+    if (j.status !== 'done') { j.status = 'done'; j.doneAt = Date.now(); }
+    log('pay', money(j.pay.amount) + ' released to ' + trader(j.hiredId).name + ', ' + money(j.pay.fee) + ' ON SITE fee');
+    if (j.hiredId === get().me.traderId) notify('trade', 'Payment released: ' + money(j.pay.payout) + ' is on its way to your bank.', { job: j.id });
+    if (posterSide(j)) notify(posterSide(j), 'Payment of ' + money(j.pay.amount) + ' released to ' + trader(j.hiredId).name + '. Receipt saved.', { job: j.id });
+    get().sims.push({ kind: 'payout', jobId, dueAt: Date.now() + 6000 });
+    save();
+  }
+  function refund(jobId, who) {
+    const j = job(jobId); if (!j || !j.pay) return;
+    j.pay.state = 'refunded'; j.pay.refundedAt = Date.now();
+    (get().audit = get().audit || []).unshift({ at: Date.now(), who: who || 'HQ', action: 'Refunded ' + money(j.pay.amount), about: j.ref + ', ' + j.title });
+    log('pay', 'Refund of ' + money(j.pay.amount) + ' on ' + j.ref);
+    if (posterSide(j)) notify(posterSide(j), 'Refund of ' + money(j.pay.amount) + ' issued for ' + j.title + '.', { job: j.id });
+    save();
+  }
+  /* Extra work or extra time: the trade proposes it in the chat, the person paying approves it before it is added. */
+  function requestChange(jobId, traderId, amount, text) {
+    push(jobId, traderId, { from: 't', kind: 'change', amount, text });
+    const j = job(jobId);
+    if (posterSide(j)) notify(posterSide(j), trader(traderId).name + ' asked to add ' + money(amount) + ': ' + text, { job: jobId, chat: traderId });
+    log('change', trader(traderId).name + ' proposed ' + money(amount) + ' extra on ' + j.ref);
+    save();
+  }
+  function approveChange(jobId, traderId, idx) {
+    const m = (get().threads[jobId + '|' + traderId] || [])[idx]; if (!m || m.kind !== 'change' || m.approved) return;
+    const j = job(jobId); m.approved = true;
+    j.extras = j.extras || []; j.extras.push({ amount: m.amount, text: m.text, at: Date.now() });
+    if (j.pay) { j.pay.amount += m.amount; setFee(j.pay); }
+    push(jobId, traderId, { from: 'sys', text: 'Change approved. ' + money(m.amount) + ' added and held with the rest of the payment.' });
+    if (traderId === get().me.traderId) notify('trade', customer(j.customerId).name + ' approved ' + money(m.amount) + ' extra', { job: jobId, chat: traderId });
+    log('change', customer(j.customerId).name + ' approved ' + money(m.amount) + ' extra on ' + j.ref);
+    save();
+  }
+  /* Availability: now (until a time), later today (from a time), selected dates, or off. It expires on its own. */
+  function setAvailability(traderId, mode, o) {
+    const t = trader(traderId); o = o || {};
+    t.avail = { mode, until: o.until || null, from: o.from || null, dates: o.dates || [] };
+    t.online = mode === 'now';
+    if (mode === 'dates') t.freeTomorrow = (o.dates || []).includes(1);
+    log('online', t.name + ({ now: ' is available now', later: ' is free later today', dates: ' set available dates', off: ' is unavailable' })[mode]);
+    save();
+  }
+  function setPrefs(traderId, o) { Object.assign(trader(traderId), o); save(); }
+  function publicPos(t) { return snap(t.home || t.pos); }
+  function removeFromCrew(traderId) { const s = get(); s.crew = (s.crew || []).filter((x) => x !== traderId); save(); }
+  /* Pass a job you can't take to someone you trust; they get it first. */
+  function refer(jobId, fromId, toId) {
+    const j = job(jobId); const s = get();
+    s.sims.push({ kind: 'apply', jobId, traderId: toId, dueAt: Date.now() + 4000 });
+    log('refer', trader(fromId).name + ' passed ' + j.title.toLowerCase() + ' to ' + trader(toId).name);
+    save();
+  }
+  function report(about, kind, text, jobId) {
+    const s = get();
+    s.reports.unshift({ id: uid('r'), at: Date.now(), about, kind, text, status: 'open', jobId: jobId || null });
+    log('report', 'New report: ' + kind + ' on ' + about);
     save();
   }
   function shortlist(jobId, traderId, on) { const a = job(jobId).applications.find((x) => x.traderId === traderId); if (a && a.status === 'pending' || a && a.status === 'shortlisted') { a.status = on ? 'shortlisted' : 'pending'; save(); } }
@@ -397,7 +509,7 @@
     j.status = status;
     if (status === 'started') { j.startedAt = Date.now(); log('start', trader(j.hiredId).name + ' started ' + j.title.toLowerCase()); if (posterSide(j)) notify(posterSide(j), trader(j.hiredId).name + ' has started work', { job: j.id }); }
     if (status === 'onway') { log('start', trader(j.hiredId).name + ' is on the way to ' + j.area); if (posterSide(j)) notify(posterSide(j), trader(j.hiredId).name + ' is on the way', { job: j.id }); }
-    if (status === 'done') { j.doneAt = Date.now(); log('done', trader(j.hiredId).name + ' finished ' + j.title.toLowerCase() + ', ' + money(j.agreed)); if (posterSide(j)) notify(posterSide(j), trader(j.hiredId).name + ' marked the job complete. Leave a review?', { job: j.id }); }
+    if (status === 'done') { j.doneAt = Date.now(); log('done', trader(j.hiredId).name + ' finished ' + j.title.toLowerCase() + ', ' + money(j.pay ? j.pay.amount : j.agreed)); if (posterSide(j)) notify(posterSide(j), trader(j.hiredId).name + ' marked the job complete. Check it over and release the payment.', { job: j.id }); }
     save();
   }
   function review(jobId, stars, text) {
@@ -448,13 +560,21 @@
     t.docs.forEach((d) => { d.status = ok ? 'approved' : 'rejected'; });
     if (ok) { t.online = true; t.rating = 0; }
     log('verify', t.name + (ok ? ' verified and live on the map' : ' rejected, documents returned'));
+    (get().audit = get().audit || []).unshift({ at: Date.now(), who: 'Jay Ferguson', action: ok ? 'Approved documents' : 'Rejected documents', about: t.name + ' (' + t.business + ')' });
     save();
   }
   function suggest(from, text) { (get().ideas = get().ideas || []).unshift({ id: uid('i'), from, text, at: Date.now(), votes: 1 }); log('idea', from + ' suggested: ' + text.slice(0, 80)); save(); }
   function readNotes(to) { get().notes.forEach((n) => { if (n.to === to) n.read = true; }); save(); }
   function resolveReport(id) { const r = get().reports.find((x) => x.id === id); if (r) { r.status = 'resolved'; save(); } }
 
-  function priceLabel(j) { return j.dayRate ? money(j.dayRate) + ' a day' : (j.budget || 'Not sure yet'); }
+  function priceLabel(j) { return j.hourly ? money(j.hourly.rate) + ' an hour, about ' + j.hourly.hours + 'h' : j.dayRate ? money(j.dayRate) + ' a day' : (j.budget || 'Not sure yet'); }
+  function availLabel(t) {
+    const a = t.avail || { mode: t.online ? 'now' : 'off' };
+    if (a.mode === 'now') return 'Available now' + (a.until ? ' until ' + clock(a.until) : '');
+    if (a.mode === 'later') return 'Free from ' + clock(a.from) + ' today';
+    if (a.mode === 'dates') return (a.dates || []).length ? 'Free ' + a.dates.map((d) => dayLabel(atDay(d, 8)).replace(/^(Today|Tomorrow)$/, (m) => m.toLowerCase())).join(', ') : 'No dates set';
+    return 'Unavailable';
+  }
 
   /* ---------- the clock: due simulations and drifting vans ---------- */
   const REPLIES = [
@@ -485,6 +605,7 @@
           if (posterSide(j)) notify(posterSide(j), t.name + (x.kind === 'crew' ? ' accepted. Booked for ' + dayLabel(j.scheduledFor).toLowerCase() + '.' : ' accepted and is on the way'), { job: j.id });
           changed = true;
         }
+        if (x.kind === 'payout' && j.pay && j.pay.state === 'released') { j.pay.state = 'paid'; j.pay.paidAt = Date.now(); changed = true; }
         if (x.kind === 'reply') {
           const reply = REPLIES.find(([re]) => re.test(x.text))[1];
           push(x.jobId, x.traderId, { from: 't', text: reply });
@@ -494,14 +615,22 @@
       });
       if (changed) save();
     }
+    let flip = false;
+    s.traders.forEach((t) => {
+      const a = t.avail; if (!a) return;
+      if (a.mode === 'now' && a.until && a.until <= now) { t.avail = { mode: 'off' }; t.online = false; flip = true; if (t.id === s.me.traderId) notify('trade', 'Your availability ended at ' + clock(a.until) + '. You\'re hidden from the map until you switch back on.'); }
+      if (a.mode === 'later' && a.from && a.from <= now) { t.avail = { mode: 'now', until: a.from + 4 * HOUR }; t.online = true; flip = true; }
+    });
+    if (flip) save();
   }
   setInterval(tick, 1000);
 
   global.TH = {
-    KEY, CENTRE, LEAD_PRICE: 35, TRADES, BUDGETS, WHEN, DURATIONS, AREAS, MIN, HOUR, DAY,
+    KEY, CENTRE, LEAD_PRICE: 35, FEE_RATE, CELL, TRADES, BUDGETS, WHEN, DURATIONS, AREAS, MIN, HOUR, DAY,
     get, save, on, reset, tick,
     trade, trader, customer, job, thread,
     postJob, apply, hire, suggest, posterSide, setFreeTomorrow, rateCustomer, addToCrew, invite, bookCrew, urgent, shortlist, message, acceptQuote, setStatus, review, setOnline, verify, readNotes, resolveReport,
+    bookingTotal, releasePay, refund, requestChange, approveChange, setAvailability, setPrefs, publicPos, snap, removeFromCrew, refer, report, availLabel, daysOf, atDay,
     miles, milesLabel, money, priceLabel, ago, clock, dayLabel, initials,
   };
 })(window);

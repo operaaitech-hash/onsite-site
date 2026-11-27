@@ -396,6 +396,32 @@ body.bare .ucard{bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
   body:not(.embed) .stage{padding:0}
 }
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* ---- marketplace: ticks, privacy, payments, availability, My Team ---- */
+.tk{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600}
+.tk.q{color:#5AA9F0}.tk.x{color:#F2A93B}
+.av-ok{color:var(--ok)}
+.privnote{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:11.5px;color:var(--muted)}
+.paycard .pstate{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;margin-top:2px;color:var(--text-2)}
+.pstate i{width:7px;height:7px;border-radius:50%;background:var(--muted)}
+.pstate.held i{background:var(--hi)}.pstate.held{color:var(--hi)}
+.pstate.rel i,.pstate.paid i{background:var(--ok)}.pstate.rel,.pstate.paid{color:var(--ok)}
+.pstate.ref i{background:var(--bad)}.pstate.ref{color:var(--bad)}
+.plines{margin-top:12px;border-top:1px solid var(--line)}
+.plines>div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.plines span{color:var(--muted)}.plines b{font-weight:600;text-align:right}
+.plines .tot{border-bottom:0;padding-top:12px}.plines .tot span{color:var(--text);font-weight:600}.plines .tot b{font-family:var(--display);font-weight:800;font-size:22px}
+.checkout{margin-top:16px}
+.cardpick{display:flex;align-items:center;gap:10px;padding:14px 16px;border-radius:14px;background:var(--panel);margin-top:6px;font-weight:600;font-size:14px}
+.linkbtn{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:13px;font-weight:600;color:var(--hi)}
+.availbtn{font-size:12.5px;font-weight:700;color:var(--hi-ink);background:var(--hi);padding:8px 12px;border-radius:11px;flex:none}
+.teamcard .faces{display:flex}.teamcard .faces .av{margin-left:-10px;box-shadow:0 0 0 2px var(--panel)}
+.item.tm{align-items:flex-start}
+.tmacts{display:flex;flex-direction:column;gap:6px;flex:none}
+.avl{margin-top:3px;font-weight:600;color:var(--muted)}.avl.ok{color:var(--ok)}.avl.ok2{color:var(--hi)}
+.money.hrs::before{content:'hrs';font-size:14px;left:auto;right:16px}
+.money.hrs input{padding-left:16px!important}
+.days .chip{height:40px;font-size:12.5px}
 </style>
 </head>
 <body>

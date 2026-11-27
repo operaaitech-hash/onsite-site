@@ -307,9 +307,36 @@
   .toast .ico { color: var(--ok); }
   .toast.on { opacity: 1; transform: translate(-50%, 0); }
 
+
+  /* ---------- payments ---------- */
+  .kpis.k5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .paynote { margin: -14px 0 28px; max-width: none; }
+  th.gap-l, td.gap-l { padding-left: 18px; }
+  .rkind { color: var(--text-2); }
+  tr.refunded td.r { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line-2); }
+  .tl .rf .ico { color: var(--text-2); }
+  .pair.money { border-bottom: 1px solid var(--line); }
+  .pair.money .sub { font-size: 12px; }
+  .tick { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; }
+  .tick.q { color: #5AA8FF; }
+  .tick.x { color: var(--warn); }
+  .tl > div { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
+  .tl > div:last-child { border-bottom: 1px solid var(--line); }
+  .tl .ico { color: var(--ok); margin-top: 2px; }
+  .tl .pend { color: var(--muted); }
+  .tl .pend .ico { color: var(--muted); }
+  .tl time { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .payline { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 13.5px; }
+  .payline .linkbtn { margin-left: auto; }
+  .confirm { border: 1px solid rgba(239,107,91,.35); border-radius: 10px; padding: 16px; }
+  .confirm p { margin: 6px 0 14px; }
+  .confirm .acts { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn.danger { background: var(--bad); border-color: var(--bad); color: #0B0B0B; }
+  .btn.danger:hover { background: #f28376; }
+
   /* ---------- responsive ---------- */
   @media (max-width: 1180px) {
-    .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .kpis, .kpis.k5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .kpi:nth-child(4) { border-left: 0; padding-left: 0; }
     .kpi:nth-child(n+4) { border-top: 1px solid var(--line); }
     .ov, .areas { grid-template-columns: minmax(0, 1fr); }
@@ -341,7 +368,7 @@
     .funnel .f:nth-child(4) { border-left: 0; padding-left: 0; }
     .funnel .f:nth-child(n+4) { border-top: 1px solid var(--line); padding-top: 10px; }
     .gap { flex-wrap: wrap; }
-    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kpis, .kpis.k5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .kpi, .kpi + .kpi { padding: 14px 12px 14px 0; border-left: 0; }
     .kpi:nth-child(even) { padding-left: 14px; border-left: 1px solid var(--line); }
     .kpi:nth-child(n+3) { border-top: 1px solid var(--line); }
