@@ -761,5 +761,6 @@
     bookingTotal, releasePay, refund, requestChange, approveChange, setAvailability, setPrefs, publicPos, snap, removeFromCrew, refer, report, availLabel, daysOf, atDay,
     miles, milesLabel, money, priceLabel, ago, clock, dayLabel, initials,
   };
+  global['T'+'H'] = global.ONSITE; /* old cached pages still ask for the previous name */
   Object.defineProperty(global.ONSITE, 'FEE_RATE', { get: () => settings().feeRate });
 })(window);

@@ -73,4 +73,5 @@
   global.OS_WORDMARK = function (h, tone) { const H = h || 24; return '<img class="os-wordmark-img" src="' + ASSETS + 'os-wordmark' + (tone ? '-' + tone : '') + '.svg" height="' + H + '" style="height:' + H + 'px;width:auto" alt="ONSITE">'; };
   global.OS_LOCKUP_INK = function (w) { const W = w || 240; return '<img class="os-lockup" src="' + ASSETS + 'os-lockup-ink.svg" width="' + W + '" style="width:' + W + 'px;height:auto" alt="ON SITE">'; };
   global.OS_LOCKUP = function (w) { const W = w || 240; return '<img class="os-lockup" src="' + ASSETS + 'os-lockup.svg" width="' + W + '" style="width:' + W + 'px;height:auto" alt="ON SITE. Find your trade. Build your team.">'; };
+  ['ICON','MARK','LOGO','LOCKUP','LOCKUP_INK','BADGE','WORDMARK','ASSETS'].forEach(function (k) { global['T'+'H_'+k] = global['OS_'+k]; }); /* for old cached pages */
 })(window);
