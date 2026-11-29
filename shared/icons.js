@@ -1,4 +1,4 @@
-/* ON SITE icon set: 24px line icons, 1.6 stroke, round caps. TH_ICON('bolt', 20) returns an SVG string. */
+/* ON SITE icon set: 24px line icons, 1.6 stroke, round caps. OS_ICON('bolt', 20) returns an SVG string. */
 (function (global) {
   const P = {
     bolt: '<path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2Z"/>',
@@ -60,17 +60,17 @@
     receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6"/>',
     image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
   };
-  global.TH_ICON = function (name, size, cls) {
+  global.OS_ICON = function (name, size, cls) {
     const s = size || 20;
     return '<svg class="ico ' + (cls || '') + '" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (P[name] || P.wrench) + '</svg>';
   };
   /* Official ON SITE artwork (traced from the approved hard-hat logo), served from /assets. */
   const ASSETS = (function () { try { return new URL('../assets/', document.currentScript.src).href; } catch (e) { return '../assets/'; } })();
-  global.TH_ASSETS = ASSETS;
-  global.TH_MARK = function (size) { const s = size || 32; return '<img class="th-mark" src="' + ASSETS + 'os-icon.svg" width="' + s + '" height="' + s + '" alt="ON SITE">'; };
-  global.TH_LOGO = function (h) { const H = h || 32; return '<img class="th-logo" src="' + ASSETS + 'os-lockup.svg" height="' + H + '" style="height:' + H + 'px;width:auto" alt="ON SITE">'; };
-  global.TH_BADGE = function (size) { const s = size || 40; return '<img class="th-badge" src="' + ASSETS + 'os-badge.svg" width="' + s + '" height="' + s + '" alt="ON SITE">'; };
-  global.TH_WORDMARK = function (h, tone) { const H = h || 24; return '<img class="th-wordmark-img" src="' + ASSETS + 'os-wordmark' + (tone ? '-' + tone : '') + '.svg" height="' + H + '" style="height:' + H + 'px;width:auto" alt="ONSITE">'; };
-  global.TH_LOCKUP_INK = function (w) { const W = w || 240; return '<img class="th-lockup" src="' + ASSETS + 'os-lockup-ink.svg" width="' + W + '" style="width:' + W + 'px;height:auto" alt="ON SITE">'; };
-  global.TH_LOCKUP = function (w) { const W = w || 240; return '<img class="th-lockup" src="' + ASSETS + 'os-lockup.svg" width="' + W + '" style="width:' + W + 'px;height:auto" alt="ON SITE. Find your trade. Build your team.">'; };
+  global.OS_ASSETS = ASSETS;
+  global.OS_MARK = function (size) { const s = size || 32; return '<img class="os-mark" src="' + ASSETS + 'os-icon.svg" width="' + s + '" height="' + s + '" alt="ON SITE">'; };
+  global.OS_LOGO = function (h) { const H = h || 32; return '<img class="os-logo" src="' + ASSETS + 'os-lockup.svg" height="' + H + '" style="height:' + H + 'px;width:auto" alt="ON SITE">'; };
+  global.OS_BADGE = function (size) { const s = size || 40; return '<img class="os-badge" src="' + ASSETS + 'os-badge.svg" width="' + s + '" height="' + s + '" alt="ON SITE">'; };
+  global.OS_WORDMARK = function (h, tone) { const H = h || 24; return '<img class="os-wordmark-img" src="' + ASSETS + 'os-wordmark' + (tone ? '-' + tone : '') + '.svg" height="' + H + '" style="height:' + H + 'px;width:auto" alt="ONSITE">'; };
+  global.OS_LOCKUP_INK = function (w) { const W = w || 240; return '<img class="os-lockup" src="' + ASSETS + 'os-lockup-ink.svg" width="' + W + '" style="width:' + W + 'px;height:auto" alt="ON SITE">'; };
+  global.OS_LOCKUP = function (w) { const W = w || 240; return '<img class="os-lockup" src="' + ASSETS + 'os-lockup.svg" width="' + W + '" style="width:' + W + 'px;height:auto" alt="ON SITE. Find your trade. Build your team.">'; };
 })(window);

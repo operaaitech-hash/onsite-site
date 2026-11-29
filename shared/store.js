@@ -4,7 +4,7 @@
    straight away, applications arrive live, and every change reaches the other surfaces
    through the storage event. */
 (function (global) {
-  const KEY = 'th-preview-v1';
+  const KEY = 'os-preview-v1';
   const MIN = 60000, HOUR = 3600000, DAY = 86400000;
   const CENTRE = [51.3937, -0.3036]; // Surbiton
 
@@ -188,7 +188,7 @@
       const c = customers.find((x) => x.id === o.customerId);
       const pos = o.pos || place(c.area, 0.008);
       return Object.assign({
-        id: uid('j'), ref: 'TH-' + (refN++), status: 'open', postedAt: now - 2 * HOUR, budget: BUDGETS[1], when: WHEN[1],
+        id: uid('j'), ref: 'OS-' + (refN++), status: 'open', postedAt: now - 2 * HOUR, budget: BUDGETS[1], when: WHEN[1],
         area: c.area, postcode: c.postcode, pos, applications: [], hiredId: null, scheduledFor: null, agreed: null,
         startedAt: null, doneAt: null, review: null, photos: [], views: Math.round(10 + r() * 40), extras: [],
         address: (2 + Math.floor(r() * 80)) + ' ' + STREETS[Math.floor(r() * STREETS.length)],
@@ -322,7 +322,7 @@
       ],
       links: [
         { id: 'l1', code: 'jay-cards', label: 'Jay\'s site visit cards', source: 'QR on business card', scans: 64, signups: 19, bookings: 7, at: now - 12 * DAY },
-        { id: 'l2', code: 'insta-bio', label: 'Instagram bio', source: '@tradehuntergroup', scans: 212, signups: 31, bookings: 11, at: now - 20 * DAY },
+        { id: 'l2', code: 'insta-bio', label: 'Instagram bio', source: 'Instagram', scans: 212, signups: 31, bookings: 11, at: now - 20 * DAY },
         { id: 'l3', code: 'abp-southampton', label: 'Southampton port posters', source: 'Jack\'s ABP contact, not live yet', scans: 0, signups: 0, bookings: 0, at: now - 1 * DAY },
       ],
       audit: [
@@ -336,7 +336,7 @@
         { id: 'i3', from: 'Prentice Builders', text: 'Post the same labourer job every week without retyping it', at: now - 9 * DAY, votes: 21 },
       ],
       reports: [
-        { id: 'r1', at: now - 5 * HOUR, about: 'Job TH-40125', text: 'Customer says the trader asked to be paid in cash before starting.', status: 'open' },
+        { id: 'r1', at: now - 5 * HOUR, about: 'Job OS-40125', text: 'Customer says the trader asked to be paid in cash before starting.', status: 'open' },
         { id: 'r2', at: now - 2 * DAY, about: 'Review on Price Plumbing', text: 'Trader disputes a one star review from someone who never booked.', status: 'open' },
       ],
     };
@@ -382,7 +382,7 @@
     const c = customer(d.customerId || s.me.customerId);
     const a = AREAS[c.area] || AREAS.Surbiton;
     const j = {
-      id: uid('j'), ref: 'TH-' + (40200 + s.jobs.length), customerId: c.id, trade: d.trade, title: d.title, desc: d.desc || '',
+      id: uid('j'), ref: 'OS-' + (40200 + s.jobs.length), customerId: c.id, trade: d.trade, title: d.title, desc: d.desc || '',
       budget: d.budget || BUDGETS[5], when: d.when || WHEN[1], area: c.area, postcode: d.address ? d.address.postcode : c.postcode,
       pos: [a[0] + (Math.random() - 0.5) * 0.004, a[1] + (Math.random() - 0.5) * 0.006],
       status: 'open', postedAt: Date.now(), applications: [], hiredId: null, scheduledFor: null, agreed: null, startedAt: null, doneAt: null, review: null,
@@ -752,7 +752,7 @@
   }
   setInterval(tick, 1000);
 
-  global.TH = {
+  global.ONSITE = {
     KEY, CENTRE, LEAD_PRICE: 35, CELL, TRADES, BUDGETS, WHEN, DURATIONS, AREAS, MIN, HOUR, DAY,
     get, save, on, reset, tick,
     trade, trader, customer, job, thread,
@@ -761,5 +761,5 @@
     bookingTotal, releasePay, refund, requestChange, approveChange, setAvailability, setPrefs, publicPos, snap, removeFromCrew, refer, report, availLabel, daysOf, atDay,
     miles, milesLabel, money, priceLabel, ago, clock, dayLabel, initials,
   };
-  Object.defineProperty(global.TH, 'FEE_RATE', { get: () => settings().feeRate });
+  Object.defineProperty(global.ONSITE, 'FEE_RATE', { get: () => settings().feeRate });
 })(window);

@@ -345,7 +345,7 @@ body.bare .composer{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}
 .toast{position:absolute;left:10px;right:10px;top:52px;z-index:80;visibility:hidden;background:rgba(36,37,33,.94);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-radius:22px;padding:12px 14px;display:flex;gap:12px;align-items:center;transform:translateY(calc(-100% - 80px));transition:transform .6s var(--spring),visibility 0s .6s;box-shadow:0 18px 40px rgba(0,0,0,.5);cursor:pointer}
 body.bare .toast{top:calc(env(safe-area-inset-top,0px) + 8px)}
 .toast.show{transform:none;visibility:visible;transition:transform .6s var(--spring)}
-.toast .th-mark{border-radius:9px;flex:none}
+.toast .os-mark{border-radius:9px;flex:none}
 .toast b{font-size:12px;letter-spacing:.02em;color:var(--muted);font-weight:600;display:flex;justify-content:space-between}
 .toast p{font-size:14px;line-height:1.35;margin-top:1px}
 .confetti{position:absolute;inset:0;pointer-events:none;z-index:90;overflow:hidden}
@@ -354,9 +354,9 @@ body.bare .toast{top:calc(env(safe-area-inset-top,0px) + 8px)}
 .splash{position:absolute;inset:0;z-index:100;background:var(--hi);display:grid;place-items:center;transition:opacity .6s .2s,visibility .6s .2s}
 .splash.go{opacity:0;visibility:hidden}
 .splash .in{display:flex;flex-direction:column;align-items:center;gap:16px;animation:rise 1s var(--ease)}
-.splash .th-wordmark{font-size:26px}
+.splash .os-wordmark{font-size:26px}
 .splash small{color:var(--hi-ink);font-family:var(--display);font-weight:800;font-size:13px;letter-spacing:.02em;text-transform:uppercase;margin-top:6px}
-.th-badge{border-radius:10px;flex:none;display:block}
+.os-badge{border-radius:10px;flex:none;display:block}
 .brandfoot{margin-top:30px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;opacity:.9}
 @keyframes rise{from{opacity:0;transform:translateY(14px) scale(.96)}}
 .rstars{display:flex;gap:8px;justify-content:center;margin:14px 0}
@@ -367,7 +367,7 @@ body.bare .toast{top:calc(env(safe-area-inset-top,0px) + 8px)}
 
 /* founding, savings, free tomorrow, crew, urgent, voice, invites */
 .fm{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--hi)}
-.fm .th-mark{border-radius:4px}
+.fm .os-mark{border-radius:4px}
 .fcard{background:linear-gradient(135deg,#1d1c10,#171713)}
 .fbar{height:4px;border-radius:2px;background:var(--panel-2);margin-top:14px;overflow:hidden}
 .fbar i{display:block;height:100%;background:var(--hi);border-radius:2px;animation:grow2 1.2s var(--ease) both;transform-origin:left}
@@ -467,7 +467,7 @@ body.bare .ucard{bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
 </style>
 </head>
 <body>
-<div class="stage th-grain">
+<div class="stage os-grain">
   <div class="stage-inner">
     <div class="device"><div class="screen">
       <div class="island"></div>

@@ -3,9 +3,9 @@
 (function () {
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
-  const I = (n, s, c) => TH_ICON(n, s, c);
+  const I = (n, s, c) => OS_ICON(n, s, c);
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const S = () => TH.get();
+  const S = () => ONSITE.get();
 
   const VIEWS = [
     { id: 'overview', label: 'Overview', icon: 'home', lede: 'The marketplace right now, across the launch area.' },
@@ -37,7 +37,7 @@
   let drawer = null; // { kind: 'job'|'trader', id, tab }
 
   /* ---------- shared bits ---------- */
-  const av = (t, cls) => `<div class="av ${cls || ''}" style="background:${t.tone || '#2B2E33'}">${esc(TH.initials(t.name))}</div>`;
+  const av = (t, cls) => `<div class="av ${cls || ''}" style="background:${t.tone || '#2B2E33'}">${esc(ONSITE.initials(t.name))}</div>`;
   const state = (k) => { const s = STATUS[k] || [k, 'off']; return `<span class="state ${s[1]}">${s[0]}</span>`; };
   const traderState = (t) => t.status === 'pending' ? '<span class="state lt">Waiting verification</span>'
     : t.status === 'rejected' ? '<span class="state bad">Rejected</span>'
@@ -63,9 +63,9 @@
   const feeOf = (p) => p.state === 'refunded' ? 0 : (p.fee || 0);
   const feeRateOf = (p) => p.amount ? Math.round(p.fee / p.amount * 1000) / 10 : 0;
   // the trade on a booking, even after a trade cancellation cleared hiredId
-  const payTrader = (j) => j.hiredId ? TH.trader(j.hiredId) : ((a) => a && TH.trader(a.traderId))(j.applications.find((a) => a.status === 'withdrawn'));
+  const payTrader = (j) => j.hiredId ? ONSITE.trader(j.hiredId) : ((a) => a && ONSITE.trader(a.traderId))(j.applications.find((a) => a.status === 'withdrawn'));
   const pctTxt = (a, b) => b ? Math.round(a / b * 100) + '%' : 'n/a';
-  const lowerAgo = (t) => TH.ago(t).replace(/^(Just now|Yesterday)$/, (m) => m.toLowerCase());
+  const lowerAgo = (t) => ONSITE.ago(t).replace(/^(Just now|Yesterday)$/, (m) => m.toLowerCase());
   function payStats() {
     const pays = S().jobs.filter((j) => j.pay);
     const sum = (a, f) => a.reduce((x, j) => x + (f(j.pay) || 0), 0);
@@ -94,7 +94,7 @@
     let liveApps = 0; s.jobs.forEach((j) => j.applications.forEach((a) => { if (a.at > s.seededAt) liveApps++; }));
     let liveHires = 0; Object.values(s.threads).forEach((m) => m.forEach((x) => { if (x.from === 'sys' && x.at > s.seededAt && /^You hired/.test(x.text)) liveHires++; }));
     const posted = wk.posted + liveJobs, apps = wk.apps + liveApps, hires = wk.hires + liveHires;
-    const firsts = s.jobs.filter((j) => j.applications.length).map((j) => (Math.min(...j.applications.map((a) => a.at)) - j.postedAt) / TH.MIN).filter((m) => m > 0 && m < 600);
+    const firsts = s.jobs.filter((j) => j.applications.length).map((j) => (Math.min(...j.applications.map((a) => a.at)) - j.postedAt) / ONSITE.MIN).filter((m) => m > 0 && m < 600);
     const verified = s.traders.filter((t) => t.status === 'verified');
     const pending = s.traders.filter((t) => t.status === 'pending');
     return {
@@ -161,7 +161,7 @@
   function renderMoney() {
     const p = payStats();
     $('#money').innerHTML = `<div><div class="l">Paid through ON SITE</div><div class="v num">${gbp(p.gross)}</div><div class="sub">${p.live.length} bookings, ${gbp(p.heldAmt)} held</div></div>
-      <div><div class="l">ON SITE fees</div><div class="v num">${gbp(p.fees)}</div><div class="sub">${Math.round(TH.FEE_RATE * 100)}% placeholder rate</div></div>`;
+      <div><div class="l">ON SITE fees</div><div class="v num">${gbp(p.fees)}</div><div class="sub">${Math.round(ONSITE.FEE_RATE * 100)}% placeholder rate</div></div>`;
   }
   function renderAttn() {
     const m = metrics();
@@ -177,14 +177,14 @@
     const rows = s.activity.slice(0, 16);
     $('#feed').innerHTML = rows.map((a) => {
       const fresh = !first && !seenFeed.has(a.id); seenFeed.add(a.id);
-      return `<li class="${fresh ? 'enter' : ''}">${I(FEED_ICON[a.type] || 'sparkle', 16)}<span>${esc(a.text)}</span><time>${TH.ago(a.at)}</time></li>`;
+      return `<li class="${fresh ? 'enter' : ''}">${I(FEED_ICON[a.type] || 'sparkle', 16)}<span>${esc(a.text)}</span><time>${ONSITE.ago(a.at)}</time></li>`;
     }).join('');
-    const today = s.activity.filter((a) => Date.now() - a.at < TH.DAY).length;
+    const today = s.activity.filter((a) => Date.now() - a.at < ONSITE.DAY).length;
     $('#feedcount').textContent = today + ' events today';
   }
   function initMap() {
     if (typeof L === 'undefined') { $('#map').innerHTML = '<div class="empty">Map could not load.</div>'; return; }
-    map = L.map('map', { zoomControl: false, attributionControl: true, scrollWheelZoom: false, zoomSnap: 0.25 }).setView(TH.CENTRE, 12);
+    map = L.map('map', { zoomControl: false, attributionControl: true, scrollWheelZoom: false, zoomSnap: 0.25 }).setView(ONSITE.CENTRE, 12);
     L.control.zoom({ position: 'bottomright' }).addTo(map);
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 16, maxZoom: 18, className: 'tiles-base', attribution: 'Esri, HERE, Garmin, &copy; OpenStreetMap contributors' }).addTo(map);
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 16, maxZoom: 18, className: 'tiles-ref' }).addTo(map);
@@ -199,13 +199,13 @@
     const s = S(); markerLayer.clearLayers();
     s.traders.filter((t) => t.status === 'verified' && t.online).forEach((t) => {
       L.marker(t.pos, { icon: L.divIcon({ className: '', html: '<i class="mk-t"></i>', iconSize: [12, 12], iconAnchor: [6, 6] }), keyboard: false })
-        .bindTooltip(`${esc(t.name)}<span>${esc(TH.trade(t.trade).name)}, ${esc(t.area)}</span>`, { className: 'tt', direction: 'top', offset: [0, -6] })
+        .bindTooltip(`${esc(t.name)}<span>${esc(ONSITE.trade(t.trade).name)}, ${esc(t.area)}</span>`, { className: 'tt', direction: 'top', offset: [0, -6] })
         .on('click', () => openDrawer('trader', t.id)).addTo(markerLayer);
     });
     s.jobs.filter((j) => j.status === 'open').forEach((j) => {
       const fresh = Date.now() - j.postedAt < 90000;
       L.marker(j.pos, { icon: L.divIcon({ className: '', html: `<i class="mk-j ${fresh ? 'new' : ''}"></i>`, iconSize: [12, 12], iconAnchor: [6, 6] }), zIndexOffset: 500, keyboard: false })
-        .bindTooltip(`${esc(j.title)}<span>${esc(TH.trade(j.trade).name)}, ${esc(j.area)}, ${j.applications.length} applied</span>`, { className: 'tt', direction: 'top', offset: [0, -6] })
+        .bindTooltip(`${esc(j.title)}<span>${esc(ONSITE.trade(j.trade).name)}, ${esc(j.area)}, ${j.applications.length} applied</span>`, { className: 'tt', direction: 'top', offset: [0, -6] })
         .on('click', () => openDrawer('job', j.id)).addTo(markerLayer);
     });
     const m = metrics();
@@ -269,7 +269,7 @@
   }
   function renderKinds() {
     const s = S(), n = s.jobs.length;
-    const rows = KINDS.map((k) => ({ k, c: s.jobs.filter((j) => TH.customer(j.customerId).kind === k).length })).filter((r) => r.c).sort((a, b) => b.c - a.c);
+    const rows = KINDS.map((k) => ({ k, c: s.jobs.filter((j) => ONSITE.customer(j.customerId).kind === k).length })).filter((r) => r.c).sort((a, b) => b.c - a.c);
     const max = Math.max(...rows.map((r) => r.c));
     $('#kinds').innerHTML = rows.map((r) => `<a href="#jobs" data-kind="${r.k}"><span class="kl">${r.k === 'Trade' ? 'Trades hiring trades' : r.k + 's'}</span><span class="kb"><i style="width:${(r.c / max * 100).toFixed(1)}%"></i></span><span class="kv num">${Math.round(r.c / n * 100)}%</span></a>`).join('');
     $$('#kinds [data-kind]').forEach((a) => a.onclick = () => { Object.assign(jobFilter, { q: '', status: 'all', trade: 'all', area: 'all', kind: a.dataset.kind }); });
@@ -279,7 +279,7 @@
   /* ---------- jobs ---------- */
   function jobsHTML() {
     const s = S();
-    const trades = [...new Set(s.jobs.map((j) => j.trade))].map(TH.trade).sort((a, b) => a.name.localeCompare(b.name));
+    const trades = [...new Set(s.jobs.map((j) => j.trade))].map(ONSITE.trade).sort((a, b) => a.name.localeCompare(b.name));
     const areas = [...new Set(s.jobs.map((j) => j.area))].sort();
     const opt = (v, l, cur) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`;
     return `<div class="toolbar">
@@ -294,16 +294,16 @@
   const seenJobs = new Set();
   function renderJobRows() {
     const s = S(), f = jobFilter, q = f.q.trim().toLowerCase();
-    const rows = s.jobs.filter((j) => (f.status === 'all' || j.status === f.status) && (f.trade === 'all' || j.trade === f.trade) && (f.area === 'all' || j.area === f.area) && (f.kind === 'all' || TH.customer(j.customerId).kind === f.kind) &&
-      (!q || [j.title, j.ref, j.area, j.postcode, TH.customer(j.customerId).name, TH.trade(j.trade).name].join(' ').toLowerCase().includes(q)))
+    const rows = s.jobs.filter((j) => (f.status === 'all' || j.status === f.status) && (f.trade === 'all' || j.trade === f.trade) && (f.area === 'all' || j.area === f.area) && (f.kind === 'all' || ONSITE.customer(j.customerId).kind === f.kind) &&
+      (!q || [j.title, j.ref, j.area, j.postcode, ONSITE.customer(j.customerId).name, ONSITE.trade(j.trade).name].join(' ').toLowerCase().includes(q)))
       .sort((a, b) => b.postedAt - a.postedAt);
     const first = !seenJobs.size;
     $('#jbody').innerHTML = rows.length ? rows.map((j) => {
-      const c = TH.customer(j.customerId), h = j.hiredId && TH.trader(j.hiredId), fresh = !first && !seenJobs.has(j.id); seenJobs.add(j.id);
+      const c = ONSITE.customer(j.customerId), h = j.hiredId && ONSITE.trader(j.hiredId), fresh = !first && !seenJobs.has(j.id); seenJobs.add(j.id);
       return `<tr data-job="${j.id}" class="${fresh ? 'fresh' : ''}"><td><div class="t1">${esc(j.title)}</div><div class="t2">${j.ref}, ${esc(c.name)}${c.kind === 'Trade' ? ' <span class="kindtag">Trade</span>' : ''}</div></td>
-        <td>${esc(TH.trade(j.trade).name)}</td><td>${esc(j.area)}<div class="t2">${esc(j.postcode)}</div></td><td class="num">${TH.ago(j.postedAt)}</td>
-        <td>${esc(TH.priceLabel(j))}${j.duration ? `<div class="t2">${esc(j.duration)}</div>` : ''}</td><td class="r num">${j.applications.length}</td><td>${state(j.status)}</td>
-        <td>${h ? `${esc(h.name)}<div class="t2 num">${TH.money(j.agreed)}</div>` : '<span class="muted">Not yet</span>'}</td></tr>`;
+        <td>${esc(ONSITE.trade(j.trade).name)}</td><td>${esc(j.area)}<div class="t2">${esc(j.postcode)}</div></td><td class="num">${ONSITE.ago(j.postedAt)}</td>
+        <td>${esc(ONSITE.priceLabel(j))}${j.duration ? `<div class="t2">${esc(j.duration)}</div>` : ''}</td><td class="r num">${j.applications.length}</td><td>${state(j.status)}</td>
+        <td>${h ? `${esc(h.name)}<div class="t2 num">${ONSITE.money(j.agreed)}</div>` : '<span class="muted">Not yet</span>'}</td></tr>`;
     }).join('') : `<tr><td colspan="8" class="empty">No jobs match those filters.</td></tr>`;
     s.jobs.forEach((j) => seenJobs.add(j.id));
     $('#jcount').textContent = rows.length + (rows.length === 1 ? ' job' : ' jobs');
@@ -323,11 +323,11 @@
   const payKey = (j) => j.pay.partial && j.pay.state !== 'refunded' ? 'partial' : j.pay.state === 'refunded' && j.cancel ? 'cancelled' : j.pay.state;
   const payState = (j) => { const s = PAY_STATE[payKey(j)] || [j.pay.state, 'off']; return `<span class="state ${s[1]}">${s[0]}</span>`; };
   const payFilter = { q: '', state: 'all' };
-  const payerTxt = () => ({ trade: 'paid by the trade', customer: 'paid by the customer', split: 'split 50:50' })[TH.settings().feePayer] || '';
+  const payerTxt = () => ({ trade: 'paid by the trade', customer: 'paid by the customer', split: 'split 50:50' })[ONSITE.settings().feePayer] || '';
   function paymentsHTML() {
     const opt = (v, l, cur) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`;
     return `<div class="kpis k5" id="paykpis"></div>
-      <p class="note paynote">Fee rate ${+(TH.FEE_RATE * 100).toFixed(1)}% is a placeholder until the founders agree pricing. Customer money held for trades is not ON SITE revenue; only the fee is.</p>
+      <p class="note paynote">Fee rate ${+(ONSITE.FEE_RATE * 100).toFixed(1)}% is a placeholder until the founders agree pricing. Customer money held for trades is not ON SITE revenue; only the fee is.</p>
       <div class="toolbar">
         <label class="search">${I('search', 16)}<input class="field" id="pq" placeholder="Search references, jobs, customers or trades" value="${esc(payFilter.q)}"></label>
         <select class="field" id="ps">${[['all', 'All payments'], ['held', 'Held'], ['released', 'Released'], ['paid', 'Paid out'], ['partial', 'Part refund'], ['refunded', 'Refunded'], ['cancelled', 'Cancelled']].map(([v, l]) => opt(v, l, payFilter.state)).join('')}</select>
@@ -340,7 +340,7 @@
     const p = payStats();
     $('#paykpis').innerHTML = kpiHTML([
       ['gross', 'Work paid through ON SITE', gbp(p.gross), `${p.live.length} ${p.live.length === 1 ? 'booking' : 'bookings'}, net of refunds`],
-      ['fees', 'ON SITE fees', gbp(p.fees), `${+(TH.FEE_RATE * 100).toFixed(1)}% now, ${payerTxt()}`],
+      ['fees', 'ON SITE fees', gbp(p.fees), `${+(ONSITE.FEE_RATE * 100).toFixed(1)}% now, ${payerTxt()}`],
       ['held', 'Held now', gbp(p.heldAmt), p.held.length ? `${p.held.length} waiting for sign-off` : 'Nothing held'],
       ['out', 'Paid out to trades', gbp(p.outAmt), `${p.out.length} released or paid${p.kept ? ', ' + gbp(p.kept) + ' late-cancel' : ''}`],
       ['refunds', 'Refunds', p.refunds.length, p.refunds.length ? gbp(p.refundAmt) + ' returned' : 'None so far'],
@@ -349,11 +349,11 @@
   function renderPayRows() {
     const f = payFilter, q = f.q.trim().toLowerCase();
     const rows = payStats().pays.filter((j) => { const h = payTrader(j); return (f.state === 'all' || payKey(j) === f.state) &&
-      (!q || [j.ref, j.title, TH.customer(j.customerId).name, h ? h.name : '', h ? h.business : ''].join(' ').toLowerCase().includes(q)); })
+      (!q || [j.ref, j.title, ONSITE.customer(j.customerId).name, h ? h.name : '', h ? h.business : ''].join(' ').toLowerCase().includes(q)); })
       .sort((a, b) => b.pay.heldAt - a.pay.heldAt);
     $('#pbody').innerHTML = rows.length ? rows.map((j) => {
-      const c = TH.customer(j.customerId), h = payTrader(j), p = j.pay, ex = (j.extras || []).reduce((a, x) => a + x.amount, 0), back = refundedOf(p);
-      const notes = [TH.trade(j.trade).name, ex ? gbp(ex) + ' extra work' : '', p.deposit ? gbp(p.deposit) + ' deposit' : '', j.cancel ? 'cancelled by ' + (j.cancel.by === 'customer' ? 'customer' : 'trade') + (j.cancel.late ? ', late' : '') : ''].filter(Boolean).join(', ');
+      const c = ONSITE.customer(j.customerId), h = payTrader(j), p = j.pay, ex = (j.extras || []).reduce((a, x) => a + x.amount, 0), back = refundedOf(p);
+      const notes = [ONSITE.trade(j.trade).name, ex ? gbp(ex) + ' extra work' : '', p.deposit ? gbp(p.deposit) + ' deposit' : '', j.cancel ? 'cancelled by ' + (j.cancel.by === 'customer' ? 'customer' : 'trade') + (j.cancel.late ? ', late' : '') : ''].filter(Boolean).join(', ');
       const struck = p.state === 'refunded' && !p.kept;
       return `<tr data-pay="${j.id}" class="${struck ? 'refunded' : ''}"><td class="num muted nowrap">${j.ref}</td><td><div class="t1">${esc(j.title)}</div><div class="t2">${esc(notes)}</div></td>
         <td>${esc(c.name)}<div class="t2">${esc(c.kind)}</div></td><td>${h ? `${esc(h.name)}<div class="t2">${esc(h.business)}</div>` : '<span class="muted">Not set</span>'}</td>
@@ -372,7 +372,7 @@
     const a = S().audit || [];
     $('#auditcount').textContent = a.length + (a.length === 1 ? ' entry' : ' entries');
     $('#audit').innerHTML = a.length ? `<div class="tablewrap"><table style="min-width:640px"><thead><tr><th>Who</th><th>Action</th><th>About</th><th>When</th></tr></thead><tbody>
-      ${a.map((x) => `<tr style="cursor:default"><td><div class="who-cell">${av({ name: x.who })}<span>${esc(x.who)}</span></div></td><td>${esc(x.action)}</td><td class="muted">${esc(x.about)}</td><td class="num muted">${TH.ago(x.at)}</td></tr>`).join('')}</tbody></table></div>`
+      ${a.map((x) => `<tr style="cursor:default"><td><div class="who-cell">${av({ name: x.who })}<span>${esc(x.who)}</span></div></td><td>${esc(x.action)}</td><td class="muted">${esc(x.about)}</td><td class="num muted">${ONSITE.ago(x.at)}</td></tr>`).join('')}</tbody></table></div>`
       : '<div class="empty" style="text-align:left;padding:18px 0;border-top:1px solid var(--line)">Nothing logged yet.</div>';
   }
   function renderPayments() { renderPayKpis(); renderPayRows(); renderAudit(); }
@@ -382,7 +382,7 @@
     renderPayments();
   }
   function payTimeline(j) {
-    const p = j.pay, c = TH.customer(j.customerId), h = payTrader(j), who = h ? h.name : 'the trade', total = payTotal(p), back = refundedOf(p);
+    const p = j.pay, c = ONSITE.customer(j.customerId), h = payTrader(j), who = h ? h.name : 'the trade', total = payTotal(p), back = refundedOf(p);
     const done = [p.deposit
       ? ['Deposit paid and held', p.heldAt, `${c.name} paid a ${gbp(p.deposit)} deposit with ${p.method}. The balance of ${gbp(total - p.deposit)} is due when the work is signed off.`, 'check']
       : ['Paid and held', p.heldAt, `${c.name} paid ${gbp(total)} with ${p.method}. Held by ON SITE until the work is signed off.`, 'check']];
@@ -397,7 +397,7 @@
     const pend = [];
     if (p.state === 'held') pend.push(['Released', 'Waiting for the customer to sign the work off']);
     if (p.state === 'held' || p.state === 'released') pend.push(['Paid out', p.state === 'released' ? 'Payout on its way to ' + who : 'After sign-off']);
-    return `<div class="tl">${done.map(([t, at, d, ic]) => `<div class="${ic === 'refresh' || ic === 'close' ? 'rf' : ''}">${I(ic, 16)}<div><div>${t}</div><div class="sub">${esc(d)}</div></div><time>${TH.dayLabel(at)}, ${TH.clock(at)}</time></div>`).join('')}
+    return `<div class="tl">${done.map(([t, at, d, ic]) => `<div class="${ic === 'refresh' || ic === 'close' ? 'rf' : ''}">${I(ic, 16)}<div><div>${t}</div><div class="sub">${esc(d)}</div></div><time>${ONSITE.dayLabel(at)}, ${ONSITE.clock(at)}</time></div>`).join('')}
       ${pend.map(([t, d]) => `<div class="pend">${I('clock', 16)}<div><div>${t}</div><div class="sub">${esc(d)}</div></div><time></time></div>`).join('')}</div>`;
   }
 
@@ -406,7 +406,7 @@
     const opt = (v, l, cur) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`;
     return `<div class="toolbar">
         <label class="search">${I('search', 16)}<input class="field" id="tq" placeholder="Search names, businesses or areas" value="${esc(tradeFilter.q)}"></label>
-        <select class="field" id="tt">${opt('all', 'All trades', tradeFilter.trade)}${TH.TRADES.map((t) => opt(t.id, t.name, tradeFilter.trade)).join('')}</select>
+        <select class="field" id="tt">${opt('all', 'All trades', tradeFilter.trade)}${ONSITE.TRADES.map((t) => opt(t.id, t.name, tradeFilter.trade)).join('')}</select>
         <select class="field" id="ts">${[['all', 'Everyone'], ['online', 'Online'], ['offline', 'Offline'], ['pending', 'Waiting verification']].map(([v, l]) => opt(v, l, tradeFilter.status)).join('')}</select>
         <span class="count" id="tcount"></span></div>
       <div class="tablewrap"><table><thead><tr><th>Trade</th><th>Type</th><th>Area</th><th>Rating</th><th class="r">Jobs done</th><th class="r">Replies in</th><th>Status</th><th>Joined</th></tr></thead><tbody id="tbody"></tbody></table></div>`;
@@ -415,11 +415,11 @@
     const s = S(), f = tradeFilter, q = f.q.trim().toLowerCase();
     const st = (t) => t.status === 'pending' ? 'pending' : t.online ? 'online' : 'offline';
     const rows = s.traders.filter((t) => (f.trade === 'all' || t.trade === f.trade) && (f.status === 'all' || st(t) === f.status) &&
-      (!q || [t.name, t.business, t.area, TH.trade(t.trade).name].join(' ').toLowerCase().includes(q)))
+      (!q || [t.name, t.business, t.area, ONSITE.trade(t.trade).name].join(' ').toLowerCase().includes(q)))
       .sort((a, b) => (a.status === 'pending') - (b.status === 'pending') || b.jobsDone - a.jobsDone);
     $('#tbody').innerHTML = rows.length ? rows.map((t) => `<tr data-t="${t.id}"><td><div class="who-cell">${av(t)}<div><div class="t1">${esc(t.name)}</div><div class="t2">${esc(t.business)}${t.business_type ? ', ' + esc(t.business_type.toLowerCase()) : ''}</div></div></div></td>
-      <td>${esc(TH.trade(t.trade).name)}<div class="t2">${tickTag(t)}</div></td><td>${esc(t.area)}</td><td class="num">${ratingTxt(t)}</td><td class="r num">${t.jobsDone || '<span class="muted">0</span>'}</td>
-      <td class="r num">${t.status === 'verified' ? t.responseMins + ' min' : '<span class="muted">n/a</span>'}</td><td>${traderState(t)}${t.status === 'verified' ? `<div class="t2">${esc(TH.availLabel(t))}</div>` : ''}</td><td class="muted">${joined(t)}</td></tr>`).join('')
+      <td>${esc(ONSITE.trade(t.trade).name)}<div class="t2">${tickTag(t)}</div></td><td>${esc(t.area)}</td><td class="num">${ratingTxt(t)}</td><td class="r num">${t.jobsDone || '<span class="muted">0</span>'}</td>
+      <td class="r num">${t.status === 'verified' ? t.responseMins + ' min' : '<span class="muted">n/a</span>'}</td><td>${traderState(t)}${t.status === 'verified' ? `<div class="t2">${esc(ONSITE.availLabel(t))}</div>` : ''}</td><td class="muted">${joined(t)}</td></tr>`).join('')
       : `<tr><td colspan="8" class="empty">No trades match those filters.</td></tr>`;
     $('#tcount').textContent = rows.length + (rows.length === 1 ? ' trade' : ' trades');
     $$('#tbody tr[data-t]').forEach((tr) => tr.onclick = () => openDrawer('trader', tr.dataset.t));
@@ -451,7 +451,7 @@
     const n = hashNum(t.id + d.type);
     if (d.status === 'missing') return `<div class="nodoc">${I('flag', 26)}<h4>${esc(d.type)} not uploaded</h4><p>${esc(t.name)} skipped this step when signing up${d.detail && d.detail !== 'Not provided' ? ` and wrote "${esc(d.detail)}"` : ''}. They cannot go live until it is uploaded and checked.</p>${t.email ? `<p class="sub">Ask for it at ${esc(t.email)}</p>` : ''}</div>`;
     if (d.type === 'Photo ID') return `<div class="idcard"><div class="top-row"><span>Driving licence</span><span>UK</span></div>
-        <div class="idgrid"><div class="face">${esc(TH.initials(t.name))}</div>
+        <div class="idgrid"><div class="face">${esc(ONSITE.initials(t.name))}</div>
         <div class="rows"><div><b>1.</b>${esc(last.toUpperCase())}</div><div><b>2.</b>${esc(first.toUpperCase())}</div>
         <div><b>3.</b><span class="blur">${String(10 + n % 18).padStart(2, '0')}.0${1 + n % 9}.19${80 + n % 19}</span></div><div><b>4a.</b><span class="blur">${String(1 + n % 27).padStart(2, '0')}.0${1 + (n >> 3) % 9}.20${17 + n % 6}</span></div>
         <div><b>5.</b><span>${esc(last.slice(0, 5).toUpperCase())}<span class="blur">${String(n).slice(0, 6)}${esc(first[0])}9AB</span></span></div>
@@ -460,7 +460,7 @@
     if (d.type === 'Public liability insurance') {
       const month = (String(d.detail).match(/renews (\w+) (\d{4})/) || [0, 'March', '2027']);
       return `<div class="cert"><h4>Certificate of public liability insurance</h4><div class="small">Issued to the policy holder named below</div><hr>
-        <dl><dt>Policy holder</dt><dd>${esc(t.business)}</dd><dt>Trading as</dt><dd>${esc(t.name)}</dd><dt>Business activity</dt><dd>${esc(TH.trade(t.trade).name)}</dd>
+        <dl><dt>Policy holder</dt><dd>${esc(t.business)}</dd><dt>Trading as</dt><dd>${esc(t.name)}</dd><dt>Business activity</dt><dd>${esc(ONSITE.trade(t.trade).name)}</dd>
         <dt>Limit of indemnity</dt><dd>${/2\s?m|2,000,000/i.test(d.detail) || !t.joinedAt ? '£2,000,000 any one event' : esc(d.detail)}</dd><dt>Period of cover</dt><dd>To 1 ${esc(month[1])} ${esc(month[2])}</dd><dt>Policy number</dt><dd class="num">PL-${String(n).slice(0, 4)}-${String(n).slice(4, 8)}</dd></dl>
         <div class="stamp"><span class="small">Authorised signatory</span><i>R. Hallam</i></div></div>`;
     }
@@ -472,7 +472,7 @@
         <div class="stamp"><span class="small">Checked ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span><i>Register</i></div></div>`;
     }
     return `<div class="cert"><h4>${esc(t.accred || d.detail || 'Trade accreditation')}</h4><div class="small">Register entry, checked against the public register</div><hr>
-      <dl><dt>Registered business</dt><dd>${esc(t.business)}</dd><dt>Qualified person</dt><dd>${esc(t.name)}</dd><dt>Scope</dt><dd>${esc(TH.trade(t.trade).name)}, domestic</dd>
+      <dl><dt>Registered business</dt><dd>${esc(t.business)}</dd><dt>Qualified person</dt><dd>${esc(t.name)}</dd><dt>Scope</dt><dd>${esc(ONSITE.trade(t.trade).name)}, domestic</dd>
       <dt>Registration</dt><dd class="num">${String(n).slice(0, 6)}</dd><dt>Status</dt><dd>${t.joinedAt ? 'Waiting for the register check' : 'Active'}</dd></dl>
       <div class="stamp"><span class="small">Checked ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span><i>Register</i></div></div>`;
   }
@@ -481,14 +481,14 @@
     const pend = S().traders.filter((t) => t.status === 'pending').sort(byOldest);
     if (!pend.length) return `<div class="done-state">${I('shield', 34)}<h2 class="h2" style="font-size:20px">Queue clear</h2><p class="muted" style="max-width:420px;margin:8px auto 18px">Every trade on the map has passed ID, insurance and accreditation checks.</p><a class="btn" href="#overview">Back to overview</a></div>`;
     if (!verifySel || !pend.some((t) => t.id === verifySel)) { verifySel = pend[0].id; verifyDoc = 0; }
-    const t = TH.trader(verifySel), d = t.docs[verifyDoc] || t.docs[0];
+    const t = ONSITE.trader(verifySel), d = t.docs[verifyDoc] || t.docs[0];
     const checks = docChecks(t, d), miss = missingDocs(t);
     const joinedTxt = t.joinedAt ? 'signed up in the app ' + lowerAgo(t.joinedAt) : 'joined ' + String(t.since).toLowerCase();
     return `<div class="vgrid">
       <div><div class="sec-head"><h2 class="h2">Queue</h2><span class="sub">${pend.length} waiting</span></div>
-        <div class="queue">${pend.map((p) => { const m = missingDocs(p).length; return `<button data-v="${p.id}" class="${p.id === verifySel ? 'on' : ''}">${av(p)}<div><div class="q1">${esc(p.name)}</div><div class="q2">${esc(TH.trade(p.trade).name)}, ${esc(p.area)}${m ? `<span class="miss"> ${m} missing</span>` : ''}</div></div><span class="when">${p.joinedAt ? esc(TH.ago(p.joinedAt)) : esc(p.since)}</span></button>`; }).join('')}</div></div>
+        <div class="queue">${pend.map((p) => { const m = missingDocs(p).length; return `<button data-v="${p.id}" class="${p.id === verifySel ? 'on' : ''}">${av(p)}<div><div class="q1">${esc(p.name)}</div><div class="q2">${esc(ONSITE.trade(p.trade).name)}, ${esc(p.area)}${m ? `<span class="miss"> ${m} missing</span>` : ''}</div></div><span class="when">${p.joinedAt ? esc(ONSITE.ago(p.joinedAt)) : esc(p.since)}</span></button>`; }).join('')}</div></div>
       <div>
-        <div class="vhead">${av(t, 'lg')}<div><h2>${esc(t.name)}</h2><div class="sub">${esc(t.business)}, ${esc(TH.trade(t.trade).name)} in ${esc(t.area)}. ${t.years} ${t.years === 1 ? 'year' : 'years'} in the trade, ${esc(joinedTxt)}.</div>
+        <div class="vhead">${av(t, 'lg')}<div><h2>${esc(t.name)}</h2><div class="sub">${esc(t.business)}, ${esc(ONSITE.trade(t.trade).name)} in ${esc(t.area)}. ${t.years} ${t.years === 1 ? 'year' : 'years'} in the trade, ${esc(joinedTxt)}.</div>
             <div class="vmeta">${tickTag(t)}${t.tick ? `<span>${t.tick === 'qualified' ? 'Qualified route' : 'Experience route'}</span>` : ''}${t.business_type ? `<span>${esc(t.business_type)}</span>` : ''}${t.email ? `<span>${esc(t.email)}</span>` : ''}</div></div>
           <div class="acts"><button class="btn ghost-bad" id="vreject">Reject</button><button class="btn primary" id="vapprove" ${miss.length ? 'disabled' : ''}>${I('check', 16)}Approve and go live</button></div></div>
         ${miss.length ? `<div class="vwarn">${I('flag', 16)}<span>${miss.map((x) => esc(x.type)).join(' and ')} ${miss.length === 1 ? 'is' : 'are'} missing. ${esc(t.name.split(' ')[0])} cannot be approved until ${miss.length === 1 ? 'it is' : 'they are'} uploaded and checked.</span></div>` : ''}
@@ -503,22 +503,22 @@
     $$('[data-v]').forEach((b) => b.onclick = () => { verifySel = b.dataset.v; verifyDoc = 0; renderView(); });
     $$('[data-d]').forEach((b) => b.onclick = () => { verifyDoc = +b.dataset.d; renderView(); });
     const ap = $('#vapprove'), rj = $('#vreject');
-    if (ap) ap.onclick = () => { const t = TH.trader(verifySel); if (missingDocs(t).length) return; TH.verify(t.id, true); toast(`${t.name} is verified and live on the map`); };
-    if (rj) rj.onclick = () => { const t = TH.trader(verifySel); TH.verify(t.id, false); toast(`${t.name} was rejected and their documents returned`); };
+    if (ap) ap.onclick = () => { const t = ONSITE.trader(verifySel); if (missingDocs(t).length) return; ONSITE.verify(t.id, true); toast(`${t.name} is verified and live on the map`); };
+    if (rj) rj.onclick = () => { const t = ONSITE.trader(verifySel); ONSITE.verify(t.id, false); toast(`${t.name} was rejected and their documents returned`); };
   }
 
   /* ---------- reports ---------- */
   const PAST_REPORTS = [
-    { id: 'p1', at: Date.now() - 6 * TH.DAY, about: 'Profile of a roofer in Ewell', text: 'Insurance certificate expired. Trade hidden from the map until a renewed policy was uploaded the next day.', status: 'resolved' },
-    { id: 'p2', at: Date.now() - 11 * TH.DAY, about: 'Message thread on a fencing job', text: 'Customer shared a phone number before hiring. Reminder sent about keeping quotes in the app so both sides are covered.', status: 'resolved' },
-    { id: 'p3', at: Date.now() - 17 * TH.DAY, about: 'Review on a decorating job', text: 'Review mentioned the customer by full name. Edited with their agreement and left live.', status: 'resolved' },
+    { id: 'p1', at: Date.now() - 6 * ONSITE.DAY, about: 'Profile of a roofer in Ewell', text: 'Insurance certificate expired. Trade hidden from the map until a renewed policy was uploaded the next day.', status: 'resolved' },
+    { id: 'p2', at: Date.now() - 11 * ONSITE.DAY, about: 'Message thread on a fencing job', text: 'Customer shared a phone number before hiring. Reminder sent about keeping quotes in the app so both sides are covered.', status: 'resolved' },
+    { id: 'p3', at: Date.now() - 17 * ONSITE.DAY, about: 'Review on a decorating job', text: 'Review mentioned the customer by full name. Edited with their agreement and left live.', status: 'resolved' },
   ];
   const OUTCOME = { release: 'Paid the trade', refund: 'Refunded the customer', partial: 'Part refund', none: 'No money action' };
   let repAct = null; // { id, outcome, amount } while a dispute decision is waiting for confirmation
-  const reportJob = (r) => { const ref = (String(r.about).match(/TH-\d+/) || [])[0]; return (r.jobId && TH.job(r.jobId)) || (ref && S().jobs.find((x) => x.ref === ref)) || null; };
+  const reportJob = (r) => { const ref = (String(r.about).match(/OS-\d+/) || [])[0]; return (r.jobId && ONSITE.job(r.jobId)) || (ref && S().jobs.find((x) => x.ref === ref)) || null; };
   const atStake = (r, j) => r.status === 'open' && r.jobId && j && j.pay && (j.pay.state === 'held' || j.pay.state === 'released') && !j.pay.partial;
   function disputeHTML(r, j) {
-    const p = j.pay, c = TH.customer(j.customerId), h = payTrader(j), tn = h ? h.name : 'the trade', total = payTotal(p);
+    const p = j.pay, c = ONSITE.customer(j.customerId), h = payTrader(j), tn = h ? h.name : 'the trade', total = payTotal(p);
     const a = repAct && repAct.id === r.id ? repAct : null;
     const head = `<div class="stake"><span class="sub">At stake</span><b class="num">${gbp(total)}</b><span class="sub">${p.state === 'held' ? 'held by ON SITE' : 'released, not yet paid out'}. ${esc(c.name)} paid, ${esc(tn)} is due ${gbp(p.payout)}.</span></div>`;
     if (!a) return head + `<div class="dacts">
@@ -543,7 +543,7 @@
       const j = reportJob(r), sup = r.kind === 'Support', live = atStake(r, j);
       const kind = sup ? '<span class="kindtag sup">Support ticket</span>, ' : r.kind ? `<span class="rkind">${esc(r.kind)}</span>, ` : '';
       const res = r.status !== 'open' && (r.outcome || r.resolvedBy) ? `<div class="sub" style="margin-top:8px">${r.outcome ? esc(OUTCOME[r.outcome] || r.outcome) + ', resolved' : 'Resolved'} by ${esc(r.resolvedBy || 'HQ')}${r.resolvedAt ? ', ' + lowerAgo(r.resolvedAt) : ''}${r.outcome === 'partial' && j && j.pay && j.pay.refundAmount ? `, ${gbp(j.pay.refundAmount)} refunded` : ''}</div>` : '';
-      return `<div class="rep ${r.status === 'open' ? '' : 'res'} ${sup ? 'support' : ''}">${I(sup ? 'chat' : 'flag', 18)}<div><b style="font-weight:500">${esc(r.about)}</b> <span class="sub">${kind}${r.kind ? lowerAgo(r.at) : TH.ago(r.at)}</span><p>${esc(r.text)}</p>
+      return `<div class="rep ${r.status === 'open' ? '' : 'res'} ${sup ? 'support' : ''}">${I(sup ? 'chat' : 'flag', 18)}<div><b style="font-weight:500">${esc(r.about)}</b> <span class="sub">${kind}${r.kind ? lowerAgo(r.at) : ONSITE.ago(r.at)}</span><p>${esc(r.text)}</p>
         ${j ? `<button class="linkbtn" data-openjob="${j.id}" style="margin-top:8px">Open job ${j.ref}</button>` : ''}${res}
         ${live ? disputeHTML(r, j) : ''}</div>
         ${r.status === 'open' ? (live ? '<span></span>' : `<button class="btn" data-res="${r.id}">${sup ? 'Mark answered' : 'Mark resolved'}</button>`) : `<span class="state off">${r.outcome ? esc(OUTCOME[r.outcome] || 'Resolved') : 'Resolved'}</span>`}</div>`;
@@ -553,7 +553,7 @@
       ${done.length ? `<div class="sec-head" style="margin-top:36px"><h2 class="h2">Resolved</h2></div>${done.map(row).join('')}` : ''}`;
   }
   function bindReports() {
-    $$('[data-res]').forEach((b) => b.onclick = () => { const r = S().reports.find((x) => x.id === b.dataset.res); TH.resolveReport(b.dataset.res); toast(r && r.kind === 'Support' ? 'Support ticket marked answered' : 'Report resolved'); });
+    $$('[data-res]').forEach((b) => b.onclick = () => { const r = S().reports.find((x) => x.id === b.dataset.res); ONSITE.resolveReport(b.dataset.res); toast(r && r.kind === 'Support' ? 'Support ticket marked answered' : 'Report resolved'); });
     $$('[data-openjob]').forEach((b) => b.onclick = () => openDrawer('job', b.dataset.openjob));
     $$('[data-dact]').forEach((b) => b.onclick = () => {
       const r = S().reports.find((x) => x.id === b.dataset.rid), j = reportJob(r);
@@ -570,7 +570,7 @@
     const yes = $('#dyes');
     if (yes) yes.onclick = () => {
       const a = repAct; if (!a) return; repAct = null;
-      TH.resolveDispute(a.id, a.outcome, 'Jay Ferguson', a.outcome === 'partial' ? a.amount : undefined);
+      ONSITE.resolveDispute(a.id, a.outcome, 'Jay Ferguson', a.outcome === 'partial' ? a.amount : undefined);
       toast({ release: 'Report closed, the trade is being paid', refund: 'Report closed, the customer has been refunded', partial: `Report closed, ${gbp(a.amount)} refunded`, none: 'Report closed, no money moved' }[a.outcome]);
     };
   }
@@ -579,16 +579,16 @@
   const TRADE_SHARE = { electrician: .16, plumber: .15, handyman: .1, builder: .08, decorator: .08, gas: .07, roofer: .06, landscaper: .05, carpenter: .05, locksmith: .04, plasterer: .04, tiler: .03, kitchen: .03, bathroom: .03, drainage: .03, bricklayer: .02, flooring: .02, windows: .02, labourer: .05, scaffolder: .02, fencer: .02, aircon: .01 };
   function areaStats() {
     const s = S(), month = s.weeks.slice(-4).reduce((a, w) => a + w.posted, 0) + s.jobs.filter((j) => j.postedAt > s.seededAt).length;
-    const names = Object.keys(TH.AREAS);
-    const wts = names.map((n) => 1 / (0.6 + TH.miles(TH.CENTRE, TH.AREAS[n])) * (0.8 + (hashNum(n) % 40) / 100));
+    const names = Object.keys(ONSITE.AREAS);
+    const wts = names.map((n) => 1 / (0.6 + ONSITE.miles(ONSITE.CENTRE, ONSITE.AREAS[n])) * (0.8 + (hashNum(n) % 40) / 100));
     const tot = wts.reduce((a, b) => a + b, 0);
     const areas = names.map((n, i) => {
       const live = s.jobs.filter((j) => j.area === n && j.postedAt > s.seededAt).length;
       const jobs = Math.round(month * wts[i] / tot) + live;
       const trades = s.traders.filter((t) => t.area === n && t.status === 'verified').length;
-      return { n, pc: TH.AREAS[n][2], jobs, trades, ratio: jobs / Math.max(trades, 0.5) };
+      return { n, pc: ONSITE.AREAS[n][2], jobs, trades, ratio: jobs / Math.max(trades, 0.5) };
     }).sort((a, b) => b.ratio - a.ratio);
-    const trades = TH.TRADES.map((t) => {
+    const trades = ONSITE.TRADES.map((t) => {
       const jobs = Math.round(month * (TRADE_SHARE[t.id] || .02)) + s.jobs.filter((j) => j.trade === t.id && j.postedAt > s.seededAt).length;
       const n = s.traders.filter((x) => x.trade === t.id && x.status === 'verified').length;
       const p = s.traders.filter((x) => x.trade === t.id && x.status === 'pending').length;
@@ -600,10 +600,10 @@
     const { month, areas, trades } = areaStats();
     const maxJ = Math.max(...areas.map((a) => a.jobs)), maxT = Math.max(...areas.map((a) => a.trades), 1);
     return `<div class="areas">
-      <div><div class="sec-head"><div><h2 class="h2">By area</h2><div class="sub">${month} jobs in the last 30 days, busiest per trade first. ${areas.filter((a) => TH.areaOpen(a.n)).length} of ${areas.length} areas open to customers</div></div>
+      <div><div class="sec-head"><div><h2 class="h2">By area</h2><div class="sub">${month} jobs in the last 30 days, busiest per trade first. ${areas.filter((a) => ONSITE.areaOpen(a.n)).length} of ${areas.length} areas open to customers</div></div>
         <div class="legend" style="flex:none"><span><i style="background:#FFDE00"></i>Jobs</span><span><i style="background:#6d6a62"></i>Trades</span></div></div>
         <div class="tablewrap"><table style="min-width:640px"><thead><tr><th>Area</th><th>Jobs, 30 days</th><th>Verified trades</th><th class="r">Jobs per trade</th><th class="r">Open</th></tr></thead><tbody>
-        ${areas.map((a) => { const on = TH.areaOpen(a.n); return `<tr style="cursor:default" class="${on ? '' : 'closed'}"><td><div class="t1">${esc(a.n)}</div><div class="t2">${a.pc}${on ? '' : ', closed'}</div></td>
+        ${areas.map((a) => { const on = ONSITE.areaOpen(a.n); return `<tr style="cursor:default" class="${on ? '' : 'closed'}"><td><div class="t1">${esc(a.n)}</div><div class="t2">${a.pc}${on ? '' : ', closed'}</div></td>
           <td><div class="barcell"><div class="track"><div class="bar" style="width:${(a.jobs / maxJ * 100).toFixed(1)}%"></div></div><span class="num" style="width:28px;text-align:right">${a.jobs}</span></div></td>
           <td><div class="barcell"><div class="track"><div class="bar sup" style="width:${(a.trades / maxT * 100).toFixed(1)}%;${a.trades ? '' : 'width:0'}"></div></div><span class="num" style="width:20px;text-align:right">${a.trades}</span></div></td>
           <td class="r num">${a.trades ? a.ratio.toFixed(1) : '<span class="muted">No trades yet</span>'}</td>
@@ -617,15 +617,15 @@
 
   function bindAreas() {
     $$('[data-area]').forEach((b) => b.onclick = () => {
-      const all = Object.keys(TH.AREAS), a = b.dataset.area, cur = TH.settings().openAreas || all.slice();
+      const all = Object.keys(ONSITE.AREAS), a = b.dataset.area, cur = ONSITE.settings().openAreas || all.slice();
       const next = cur.includes(a) ? cur.filter((x) => x !== a) : cur.concat(a);
-      TH.setSettings({ openAreas: all.every((x) => next.includes(x)) ? null : next }, 'Jay Ferguson');
+      ONSITE.setSettings({ openAreas: all.every((x) => next.includes(x)) ? null : next }, 'Jay Ferguson');
       toast(next.includes(a) ? `${a} is open to customers` : `${a} is closed to customers`);
     });
   }
 
   /* ---------- grow: recruitment to beat the empty-map problem ---------- */
-  const GROW_KEY = 'th-hq-grow-v1';
+  const GROW_KEY = 'os-hq-grow-v1';
   const PLURAL = { Handyman: 'Handymen', 'Painter and decorator': 'Painters and decorators', Flooring: 'Flooring fitters', 'Windows and doors': 'Window and door fitters', Drainage: 'Drainage engineers', 'Air conditioning': 'Air conditioning engineers' };
   const plural = (n) => PLURAL[n] || n + 's';
   const STAGES = [['found', 'Found'], ['contacted', 'Contacted'], ['opened', 'Opened'], ['replied', 'Replied'], ['joined', 'Joined'], ['verified', 'Verified']];
@@ -669,7 +669,7 @@
     return grow;
   }
   function saveGrow() { try { localStorage.setItem(GROW_KEY, JSON.stringify(grow)); } catch (e) {} }
-  const tradeName = (id) => id === 'letting' ? 'Letting agent' : TH.trade(id).name;
+  const tradeName = (id) => id === 'letting' ? 'Letting agent' : ONSITE.trade(id).name;
 
   function growGaps() {
     const { areas, trades } = areaStats();
@@ -706,7 +706,7 @@
       const f = c.f, top = Math.max(f.found, 1), last = c.side === 'demand' ? 'Posting jobs' : 'Verified';
       const ch = [['Email', c.ch.email], ['Calls', c.ch.call], ['LinkedIn', c.ch.linkedin], ['WhatsApp', c.ch.whatsapp]].filter((x) => x[1]).map((x) => `${x[0]} ${x[1]}`).join(', ');
       return `<div class="camp" data-camp="${c.id}">
-        <div class="camp-head"><div><h3>${esc(c.name)}</h3><div class="sub">${c.side === 'demand' ? 'Repeat job posters' : 'Trades'}, started ${TH.ago(c.started).toLowerCase()}. ${esc(ch) || 'Sourcing businesses'}</div></div>
+        <div class="camp-head"><div><h3>${esc(c.name)}</h3><div class="sub">${c.side === 'demand' ? 'Repeat job posters' : 'Trades'}, started ${ONSITE.ago(c.started).toLowerCase()}. ${esc(ch) || 'Sourcing businesses'}</div></div>
           <span class="state ${c.state === 'Running' ? 'hi' : 'off'}">${c.state}</span></div>
         <div class="funnel">${STAGES.map(([k, l]) => `<div class="f"><div class="l">${k === 'verified' ? last : l}</div><div class="v num" data-k="${c.id}-${k}">${f[k]}</div><div class="fb"><i class="${k === 'joined' || k === 'verified' ? 'y' : ''}" style="width:${(f[k] / top * 100).toFixed(1)}%"></i></div></div>`).join('')}</div>
       </div>`;
@@ -717,8 +717,8 @@
           <div class="gaps">${gaps.map((r) => `<div class="gap"><div><div class="g1">${esc(r.name)}</div><div class="sub">${r.x.jobs} jobs a month, ${r.x.n} verified ${r.x.n === 1 ? esc(r.x.t.name.toLowerCase()) : esc(plural(r.x.t.name).toLowerCase())}${r.x.p ? `, ${r.x.p} waiting verification` : ''}</div></div>
             ${r.running ? '<span class="sub">Campaign running</span>' : `<button class="btn" data-start="${r.x.t.id}" data-name="${esc(r.name)}">Start campaign</button>`}</div>`).join('')}</div>
           <div style="margin-top:36px"><div class="sec-head"><h2 class="h2">Lead fees saved</h2><span class="sub">Last 12 weeks</span></div>
-            <div class="big num" id="saved">${TH.money(sv.total)}</div>
-            <div class="sub">Estimate: ${sv.apps12.toLocaleString('en-GB')} applications &times; £${LEAD_PRICE}, a typical lead price. About ${TH.money(sv.perTrade)} for each verified trade, kept because applying on ON SITE is free.</div></div></div>
+            <div class="big num" id="saved">${ONSITE.money(sv.total)}</div>
+            <div class="sub">Estimate: ${sv.apps12.toLocaleString('en-GB')} applications &times; £${LEAD_PRICE}, a typical lead price. About ${ONSITE.money(sv.perTrade)} for each verified trade, kept because applying on ON SITE is free.</div></div></div>
         <div class="stack">
           <div><div class="sec-head"><h2 class="h2">Founding 100</h2><span class="sub">The first hundred verified trades</span></div>
             <div class="big num">${fs.taken}<span> of 100</span></div>
@@ -737,7 +737,7 @@
   let freshBiz = null;
   function bizRows() {
     return G().biz.slice().sort((a, b) => b.at - a.at).map((b) => `<tr style="cursor:default" class="${b.id === freshBiz ? 'fresh' : ''}"><td class="t1">${esc(b.name)}</td><td>${esc(tradeName(b.trade))}</td><td>${esc(b.area)}</td><td class="muted">${esc(b.source)}</td>
-      <td><span class="state ${BIZ_STATE[b.status]}">${b.status}</span></td><td>${esc(b.touch)}<div class="t2">${TH.ago(b.at)}</div></td></tr>`).join('');
+      <td><span class="state ${BIZ_STATE[b.status]}">${b.status}</span></td><td>${esc(b.touch)}<div class="t2">${ONSITE.ago(b.at)}</div></td></tr>`).join('');
   }
   /* tracked links and QR codes */
   let linkDraft = { label: '', source: '' }, freshLink = null;
@@ -791,7 +791,7 @@
       const label = linkDraft.label.trim(); if (!label) { lb.classList.add('bad'); lb.focus(); toast('Give the link a label first'); return; }
       const source = linkDraft.source.trim() || 'Not set';
       linkDraft = { label: '', source: '' };
-      const l = TH.addLink(label, source); freshLink = l.id;
+      const l = ONSITE.addLink(label, source); freshLink = l.id;
       toast('Link created: ' + linkURL(l));
     };
     $$('[data-copy]').forEach((b) => b.onclick = () => copyText(b.dataset.copy));
@@ -842,9 +842,9 @@
   /* ---------- metrics: marketplace health from the jobs themselves ---------- */
   const fmtMins = (m) => !m ? 'n/a' : m < 120 ? Math.round(m) + ' min' : (m / 60).toFixed(1) + ' h';
   function metricsHTML() {
-    const s = S(), st = TH.settings(), jobs = s.jobs, n = jobs.length;
+    const s = S(), st = ONSITE.settings(), jobs = s.jobs, n = jobs.length;
     const answered = jobs.filter((j) => j.applications.length).length;
-    const firsts = jobs.filter((j) => j.applications.length).map((j) => (Math.min(...j.applications.map((a) => a.at)) - j.postedAt) / TH.MIN).filter((m) => m > 0);
+    const firsts = jobs.filter((j) => j.applications.length).map((j) => (Math.min(...j.applications.map((a) => a.at)) - j.postedAt) / ONSITE.MIN).filter((m) => m > 0);
     const booked = jobs.filter((j) => j.pay), done = booked.filter((j) => j.status === 'done');
     const per = {}; booked.forEach((j) => { per[j.customerId] = (per[j.customerId] || 0) + 1; });
     const posters = Object.keys(per).length, repeat = Object.values(per).filter((v) => v >= 2).length;
@@ -875,8 +875,8 @@
       return { k, label: label(k), sub: sub(k), posted: js.length, booked: bk.length, done: js.filter((j) => j.status === 'done').length, gmv: bk.reduce((a, j) => a + netPaid(j.pay), 0), fees: bk.reduce((a, j) => a + feeOf(j.pay), 0), ver: ver.length, avail };
     }).filter((r) => r.posted || r.ver).sort((a, b) => b.posted - a.posted || b.ver - a.ver);
     const off = st.disabledTrades || [];
-    const byTrade = group(TH.TRADES.map((t) => t.id), (j) => j.trade, (k) => TH.trade(k).name, (k) => off.includes(k) ? 'Switched off' : '', (t) => t.trade);
-    const byArea = group(Object.keys(TH.AREAS), (j) => j.area, (k) => k, (k) => TH.AREAS[k][2] + (TH.areaOpen(k) ? '' : ', closed'), (t) => t.area);
+    const byTrade = group(ONSITE.TRADES.map((t) => t.id), (j) => j.trade, (k) => ONSITE.trade(k).name, (k) => off.includes(k) ? 'Switched off' : '', (t) => t.trade);
+    const byArea = group(Object.keys(ONSITE.AREAS), (j) => j.area, (k) => k, (k) => ONSITE.AREAS[k][2] + (ONSITE.areaOpen(k) ? '' : ', closed'), (t) => t.area);
     const table = (title, sub, rows, first) => `<div class="sec-head" style="margin-top:40px"><div><h2 class="h2">${title}</h2><div class="sub">${sub}</div></div><span class="sub">${rows.length} shown</span></div>
       <div class="tablewrap"><table style="min-width:760px"><thead><tr><th>${first}</th><th class="r">Jobs posted</th><th class="r">Booked</th><th class="r">Completed</th><th class="r">GMV</th><th class="r">Fees</th><th class="r">Verified trades available</th></tr></thead><tbody>
       ${rows.map((r) => `<tr style="cursor:default"><td><div class="t1">${esc(r.label)}</div>${r.sub ? `<div class="t2">${esc(r.sub)}</div>` : ''}</td><td class="r num">${r.posted || '<span class="muted">0</span>'}</td><td class="r num">${r.booked}</td><td class="r num">${r.done}</td>
@@ -898,19 +898,19 @@
         <div class="acts"><button class="btn danger" id="cyes">Hide ${kind}</button><button class="btn" id="cno">Keep it</button></div></div>` : '';
     const side = (hidden, attr, id) => hidden ? '<span class="state off">Hidden</span>' : `<button class="btn ghost-bad" ${attr}="${id}">Hide</button>`;
     const postRow = (p) => {
-      const t = TH.trader(p.authorId) || { name: 'Unknown trade', business: '' }, open = openPosts.has(p.id), j = p.jobId && TH.job(p.jobId);
+      const t = ONSITE.trader(p.authorId) || { name: 'Unknown trade', business: '' }, open = openPosts.has(p.id), j = p.jobId && ONSITE.job(p.jobId);
       return `<div class="post ${p.hidden ? 'res' : ''}">${av(t)}<div class="pbody"><div class="phead"><b>${esc(t.name)}</b> <span class="sub">${esc(t.business)}</span></div>
-        <div class="sub">${esc(POST_KIND[p.kind] || p.kind)}, ${esc(p.area)}, ${TH.ago(p.at)}</div><p>${esc(p.text)}</p>
+        <div class="sub">${esc(POST_KIND[p.kind] || p.kind)}, ${esc(p.area)}, ${ONSITE.ago(p.at)}</div><p>${esc(p.text)}</p>
         <div class="pfoot sub"><span>${p.replies.length} ${p.replies.length === 1 ? 'reply' : 'replies'}, ${p.likes} ${p.likes === 1 ? 'like' : 'likes'}</span>${p.replies.length ? `<button class="linkbtn" data-exp="${p.id}">${open ? 'Collapse' : 'Show replies'}</button>` : ''}${j ? `<button class="linkbtn" data-openjob="${j.id}">Became job ${j.ref}</button>` : ''}</div>
-        ${open ? `<div class="replies">${p.replies.map((r) => { const rt = TH.trader(r.authorId) || { name: 'Unknown trade' }; return `<div>${av(rt, 'sm')}<div><div><b>${esc(rt.name)}</b> <span class="sub">${TH.ago(r.at)}</span></div><p>${esc(r.text)}</p></div></div>`; }).join('')}</div>` : ''}
+        ${open ? `<div class="replies">${p.replies.map((r) => { const rt = ONSITE.trader(r.authorId) || { name: 'Unknown trade' }; return `<div>${av(rt, 'sm')}<div><div><b>${esc(rt.name)}</b> <span class="sub">${ONSITE.ago(r.at)}</span></div><p>${esc(r.text)}</p></div></div>`; }).join('')}</div>` : ''}
         ${confirmBox('post', p.id)}</div>${side(p.hidden, 'data-hidepost', p.id)}</div>`;
     };
     const revRow = (j) => {
-      const t = TH.trader(j.hiredId) || payTrader(j) || { name: 'Unknown trade', business: '' }, c = TH.customer(j.customerId), r = j.review;
+      const t = ONSITE.trader(j.hiredId) || payTrader(j) || { name: 'Unknown trade', business: '' }, c = ONSITE.customer(j.customerId), r = j.review;
       return `<div class="post ${r.hidden ? 'res' : ''}">${av(t)}<div class="pbody"><div class="phead"><b>${esc(t.name)}</b> <span class="sub">${esc(t.business)}</span></div>
-        <div class="sub">From ${esc(c.name)} on ${esc(j.title.toLowerCase())}, ${j.ref}, ${TH.ago(r.at)}</div>
+        <div class="sub">From ${esc(c.name)} on ${esc(j.title.toLowerCase())}, ${j.ref}, ${ONSITE.ago(r.at)}</div>
         <div class="stars" aria-label="${r.stars} out of 5 stars">${'★'.repeat(r.stars)}<span class="muted">${'★'.repeat(5 - r.stars)}</span></div><p>${esc(r.text)}</p>
-        ${r.reply ? `<div class="reply"><div class="sub">Reply from ${esc(t.name.split(' ')[0])}, ${TH.ago(r.reply.at)}</div><p>${esc(r.reply.text)}</p></div>` : ''}
+        ${r.reply ? `<div class="reply"><div class="sub">Reply from ${esc(t.name.split(' ')[0])}, ${ONSITE.ago(r.reply.at)}</div><p>${esc(r.reply.text)}</p></div>` : ''}
         ${confirmBox('review', j.id, t.name)}</div>${side(r.hidden, 'data-hiderev', j.id)}</div>`;
     };
     const hiddenN = posts.filter((p) => p.hidden).length, hiddenR = revs.filter((j) => j.review.hidden).length;
@@ -931,8 +931,8 @@
     const yes = $('#cyes');
     if (yes) yes.onclick = () => {
       const c = comConfirm; comConfirm = null;
-      if (c.kind === 'post') { TH.hidePost(c.id, 'Jay Ferguson'); toast('Post hidden from the community'); }
-      else { TH.hideReview(c.id, 'Jay Ferguson'); toast('Review hidden'); }
+      if (c.kind === 'post') { ONSITE.hidePost(c.id, 'Jay Ferguson'); toast('Post hidden from the community'); }
+      else { ONSITE.hideReview(c.id, 'Jay Ferguson'); toast('Review hidden'); }
     };
   }
 
@@ -942,14 +942,14 @@
   const sameDraft = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const LIMITS = { fee: [0, 30], depOver: [0, 100000], depPct: [0, 100], freeH: [0, 168], latePct: [0, 100], expiry: [1, 90] };
   const draftBad = (d) => Object.keys(LIMITS).filter((k) => !(typeof d[k] === 'number' && isFinite(d[k]) && d[k] >= LIMITS[k][0] && d[k] <= LIMITS[k][1]));
-  // the same split as TH.fees, worked out on the unsaved draft so the example moves as you type
+  // the same split as ONSITE.fees, worked out on the unsaved draft so the example moves as you type
   function draftFees(amount, d) {
     const f = Math.round(amount * d.fee / 100 * 100) / 100;
     const cf = d.payer === 'customer' ? f : d.payer === 'split' ? Math.round(f / 2 * 100) / 100 : 0, tf = Math.round((f - cf) * 100) / 100;
     return { fee: f, total: amount + cf, payout: amount - tf };
   }
   function settingsHTML() {
-    const st = TH.settings(); if (!setDraft) { setDraft = draftFrom(st); setBase = draftFrom(st); }
+    const st = ONSITE.settings(); if (!setDraft) { setDraft = draftFrom(st); setBase = draftFrom(st); }
     const d = setDraft;
     const num = (id, k, step) => `<input class="field numf" type="number" id="${id}" data-k="${k}" value="${d[k]}" step="${step}" min="${LIMITS[k][0]}" max="${LIMITS[k][1]}" inputmode="decimal">`;
     const row = (label, sub, ctl) => `<div class="setrow"><div><div class="sl">${label}</div><div class="sub">${sub}</div></div><div class="ctl">${ctl}</div></div>`;
@@ -979,18 +979,18 @@
         <div class="cats" id="cats"></div></div></div>`;
   }
   function renderCats() {
-    const off = TH.settings().disabledTrades || [], s = S();
-    $('#cats').innerHTML = TH.TRADES.map((t) => { const on = !off.includes(t.id), n = s.traders.filter((x) => x.trade === t.id && x.status === 'verified').length;
+    const off = ONSITE.settings().disabledTrades || [], s = S();
+    $('#cats').innerHTML = ONSITE.TRADES.map((t) => { const on = !off.includes(t.id), n = s.traders.filter((x) => x.trade === t.id && x.status === 'verified').length;
       return `<div class="cat ${on ? '' : 'off'}">${I(t.icon, 16)}<span class="cn">${esc(t.name)}</span><span class="sub">${n} verified</span><button class="switch ${on ? 'on' : ''}" type="button" role="switch" aria-checked="${on}" aria-label="${esc(t.name)}" data-cat="${t.id}"><i></i></button></div>`; }).join('');
-    $('#s-catcount').textContent = `${TH.TRADES.length - off.length} of ${TH.TRADES.length} on`;
+    $('#s-catcount').textContent = `${ONSITE.TRADES.length - off.length} of ${ONSITE.TRADES.length} on`;
     $$('[data-cat]').forEach((b) => b.onclick = () => {
-      const cur = TH.settings().disabledTrades || [], id = b.dataset.cat, wasOn = !cur.includes(id);
-      TH.setSettings({ disabledTrades: wasOn ? cur.concat(id) : cur.filter((x) => x !== id) }, 'Jay Ferguson');
-      toast(`${TH.trade(id).name} switched ${wasOn ? 'off' : 'on'}`);
+      const cur = ONSITE.settings().disabledTrades || [], id = b.dataset.cat, wasOn = !cur.includes(id);
+      ONSITE.setSettings({ disabledTrades: wasOn ? cur.concat(id) : cur.filter((x) => x !== id) }, 'Jay Ferguson');
+      toast(`${ONSITE.trade(id).name} switched ${wasOn ? 'off' : 'on'}`);
     });
   }
   function updateSettingsUI() {
-    const d = setDraft, bad = draftBad(d), dirty = !sameDraft(d, draftFrom(TH.settings()));
+    const d = setDraft, bad = draftBad(d), dirty = !sameDraft(d, draftFrom(ONSITE.settings()));
     $$('.setrows [data-k]').forEach((el) => el.classList.toggle('bad', bad.includes(el.dataset.k)));
     const ex = $('#s-example');
     if (ex) ex.textContent = bad.includes('fee') ? 'Enter a fee between 0% and 30% to see a worked example.' : (() => { const f = draftFees(300, d); return `On a £300 job the customer pays ${gbp(f.total)}, ON SITE keeps ${gbp(f.fee)}, the trade receives ${gbp(f.payout)}.`; })();
@@ -1001,21 +1001,21 @@
   function bindSettings() {
     $$('.setrows [data-k]').forEach((el) => el.oninput = () => { setDraft[el.dataset.k] = el.value === '' ? NaN : parseFloat(el.value); updateSettingsUI(); });
     $$('[data-payer]').forEach((b) => b.onclick = () => { setDraft.payer = b.dataset.payer; $$('[data-payer]').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); }); updateSettingsUI(); });
-    $('#s-undo').onclick = () => { setDraft = draftFrom(TH.settings()); setBase = draftFrom(TH.settings()); renderView(); };
+    $('#s-undo').onclick = () => { setDraft = draftFrom(ONSITE.settings()); setBase = draftFrom(ONSITE.settings()); renderView(); };
     $('#s-save').onclick = () => {
       const d = setDraft; if (draftBad(d).length) return;
-      const saved = draftFrom(TH.settings()), o = {};
+      const saved = draftFrom(ONSITE.settings()), o = {};
       const map = { fee: ['feeRate', (v) => Math.round(v * 100) / 10000], payer: ['feePayer', (v) => v], depOver: ['depositOver', Math.round], depPct: ['depositPct', (v) => Math.round(v) / 100], freeH: ['cancelFreeHours', Math.round], latePct: ['lateCancelPct', (v) => Math.round(v) / 100], expiry: ['jobExpiryDays', Math.round] };
       Object.keys(map).forEach((k) => { if (d[k] !== saved[k]) o[map[k][0]] = map[k][1](d[k]); });
       if (!Object.keys(o).length) return;
-      TH.setSettings(o, 'Jay Ferguson');
-      setDraft = draftFrom(TH.settings()); setBase = draftFrom(TH.settings());
+      ONSITE.setSettings(o, 'Jay Ferguson');
+      setDraft = draftFrom(ONSITE.settings()); setBase = draftFrom(ONSITE.settings());
       toast('Settings saved'); renderView();
     };
     renderCats(); updateSettingsUI();
   }
   function refreshSettings() {
-    const cur = draftFrom(TH.settings());
+    const cur = draftFrom(ONSITE.settings());
     if (setDraft && sameDraft(setDraft, setBase) && !sameDraft(cur, setBase)) { setDraft = cur; setBase = cur; renderView(); return; }
     renderCats(); updateSettingsUI();
   }
@@ -1025,38 +1025,38 @@
   function closeDrawer() { drawer = null; $('#drawer').classList.remove('on'); $('#scrim').classList.remove('on'); $('#drawer').setAttribute('aria-hidden', 'true'); }
   function threadHTML(msgs) {
     return `<div class="thread">${msgs.map((m) => m.from === 'sys' ? `<div class="bub sys">${esc(m.text)}</div>`
-      : m.kind === 'quote' ? `<div class="bub quote ${m.from}"><b class="num">${TH.money(m.amount)}</b>${esc(m.text)}<time>${m.accepted ? 'Accepted' : 'Quote sent'}, ${TH.clock(m.at)}</time></div>`
-      : `<div class="bub ${m.from}">${esc(m.text)}<time>${TH.dayLabel(m.at)}, ${TH.clock(m.at)}</time></div>`).join('')}</div>`;
+      : m.kind === 'quote' ? `<div class="bub quote ${m.from}"><b class="num">${ONSITE.money(m.amount)}</b>${esc(m.text)}<time>${m.accepted ? 'Accepted' : 'Quote sent'}, ${ONSITE.clock(m.at)}</time></div>`
+      : `<div class="bub ${m.from}">${esc(m.text)}<time>${ONSITE.dayLabel(m.at)}, ${ONSITE.clock(m.at)}</time></div>`).join('')}</div>`;
   }
   function renderDrawer() {
     if (!drawer) return;
     const el = $('#drawer');
     if (drawer.kind === 'job') {
-      const j = TH.job(drawer.id); if (!j) return closeDrawer();
-      const c = TH.customer(j.customerId), h = j.hiredId && TH.trader(j.hiredId);
-      const convos = j.applications.map((a) => a.traderId).filter((tid) => TH.thread(j.id, tid).length);
+      const j = ONSITE.job(drawer.id); if (!j) return closeDrawer();
+      const c = ONSITE.customer(j.customerId), h = j.hiredId && ONSITE.trader(j.hiredId);
+      const convos = j.applications.map((a) => a.traderId).filter((tid) => ONSITE.thread(j.id, tid).length);
       if (!drawer.tab || !convos.includes(drawer.tab)) drawer.tab = (h && convos.includes(h.id)) ? h.id : convos[0];
-      el.innerHTML = `<div class="dh"><div><div class="sub">${j.ref}, ${esc(TH.trade(j.trade).name)}</div><h3>${esc(j.title)}</h3><div style="margin-top:8px">${state(j.status)}</div></div><button class="x" id="dx" aria-label="Close">${I('close', 16)}</button></div>
+      el.innerHTML = `<div class="dh"><div><div class="sub">${j.ref}, ${esc(ONSITE.trade(j.trade).name)}</div><h3>${esc(j.title)}</h3><div style="margin-top:8px">${state(j.status)}</div></div><button class="x" id="dx" aria-label="Close">${I('close', 16)}</button></div>
         <div class="db">
           <section><dl class="dl-grid"><dt>Customer</dt><dd>${esc(c.name)} <span class="muted">${esc(c.kind)}${c.lateCancels ? `, ${c.lateCancels} late ${c.lateCancels === 1 ? 'cancellation' : 'cancellations'}` : ''}</span></dd><dt>Where</dt><dd>${esc(j.area)}, ${esc(j.postcode)}</dd>
-            <dt>Posted</dt><dd>${TH.ago(j.postedAt)}</dd><dt>${j.dayRate ? 'Day rate' : 'Budget'}</dt><dd>${esc(TH.priceLabel(j))}</dd>
-            <dt>Start date</dt><dd>${j.start ? TH.dayLabel(j.start) : esc(j.when)}</dd>${j.duration ? `<dt>Duration</dt><dd>${esc(j.duration)}</dd>` : ''}
-            ${h ? `<dt>Hired</dt><dd>${esc(h.name)}, ${TH.money(j.agreed)} agreed</dd>` : ''}${h && j.address ? `<dt>Address</dt><dd>${esc(j.address)}<div class="sub">Shared with the hired trade only</div></dd>` : ''}${j.scheduledFor && !['done', 'cancelled', 'expired'].includes(j.status) ? `<dt>Booked for</dt><dd>${TH.dayLabel(j.scheduledFor)}, ${TH.clock(j.scheduledFor)}</dd>` : ''}
+            <dt>Posted</dt><dd>${ONSITE.ago(j.postedAt)}</dd><dt>${j.dayRate ? 'Day rate' : 'Budget'}</dt><dd>${esc(ONSITE.priceLabel(j))}</dd>
+            <dt>Start date</dt><dd>${j.start ? ONSITE.dayLabel(j.start) : esc(j.when)}</dd>${j.duration ? `<dt>Duration</dt><dd>${esc(j.duration)}</dd>` : ''}
+            ${h ? `<dt>Hired</dt><dd>${esc(h.name)}, ${ONSITE.money(j.agreed)} agreed</dd>` : ''}${h && j.address ? `<dt>Address</dt><dd>${esc(j.address)}<div class="sub">Shared with the hired trade only</div></dd>` : ''}${j.scheduledFor && !['done', 'cancelled', 'expired'].includes(j.status) ? `<dt>Booked for</dt><dd>${ONSITE.dayLabel(j.scheduledFor)}, ${ONSITE.clock(j.scheduledFor)}</dd>` : ''}
             <dt>Seen by</dt><dd>${j.views} trades</dd></dl></section>
           ${j.cancel ? `<section><div class="lbl">Cancelled</div><p style="margin:0;color:var(--text-2)">By ${j.cancel.by === 'customer' ? esc(c.name) : 'the trade'}, ${lowerAgo(j.cancel.at)}${j.cancel.late ? ', inside the free cancellation window' : ''}.${j.cancel.reason ? ' Reason: ' + esc(j.cancel.reason) : ''}${j.cancel.by === 'trade' && j.status === 'open' ? ' The job is open again.' : ''}</p></section>` : ''}
-          ${j.status === 'expired' ? `<section><div class="lbl">Expired</div><p style="margin:0;color:var(--text-2)">Nobody was booked within ${TH.settings().jobExpiryDays} days of posting, so the job closed. The customer can repost it.</p></section>` : ''}
+          ${j.status === 'expired' ? `<section><div class="lbl">Expired</div><p style="margin:0;color:var(--text-2)">Nobody was booked within ${ONSITE.settings().jobExpiryDays} days of posting, so the job closed. The customer can repost it.</p></section>` : ''}
           ${j.pay ? `<section><div class="lbl">Payment</div><div class="payline"><span class="num">${gbp(payTotal(j.pay))}</span><span class="muted">${gbp(j.pay.fee)} fee</span>${payState(j)}<button class="linkbtn" id="openpay">View payment</button></div></section>` : ''}
           ${j.desc ? `<section><div class="lbl">Description</div><p style="margin:0;color:var(--text-2)">${esc(j.desc)}</p></section>` : ''}
           ${j.review ? `<section><div class="lbl">Review${j.review.hidden ? ', hidden by HQ' : ''}</div><div>${'★'.repeat(j.review.stars)}<span class="muted">${'★'.repeat(5 - j.review.stars)}</span></div><p style="margin:6px 0 0;color:var(--text-2)">${esc(j.review.text)}</p>${j.review.reply ? `<div class="reply"><div class="sub">Reply from ${esc(h ? h.name : 'the trade')}</div><p>${esc(j.review.reply.text)}</p></div>` : ''}</section>` : ''}
           <section><div class="lbl">${j.applications.length} ${j.applications.length === 1 ? 'application' : 'applications'}</div>
-            <div class="apps">${j.applications.length ? j.applications.map((a) => { const t = TH.trader(a.traderId); return `<div class="a">${av(t)}<div><div style="font-weight:500">${esc(t.name)} <span class="sub">${esc(t.business)}, ${TH.milesLabel(TH.miles(t.pos, j.pos))}</span></div>${a.message ? `<p>${esc(a.message)}</p>` : ''}<div class="sub" style="margin-top:4px">${TH.ago(a.at)}${a.status !== 'pending' ? ', ' + a.status : ''}</div></div><div class="q num">${TH.money(a.quote)}</div></div>`; }).join('') : '<p class="muted" style="margin:0">Nobody yet. Nearby trades have been told.</p>'}</div></section>
-          ${convos.length ? `<section><div class="lbl">Conversations</div><div class="tabs">${convos.map((tid) => `<button data-tab="${tid}" class="${tid === drawer.tab ? 'on' : ''}">${esc(TH.trader(tid).name)}</button>`).join('')}</div>${threadHTML(TH.thread(j.id, drawer.tab))}</section>` : ''}
+            <div class="apps">${j.applications.length ? j.applications.map((a) => { const t = ONSITE.trader(a.traderId); return `<div class="a">${av(t)}<div><div style="font-weight:500">${esc(t.name)} <span class="sub">${esc(t.business)}, ${ONSITE.milesLabel(ONSITE.miles(t.pos, j.pos))}</span></div>${a.message ? `<p>${esc(a.message)}</p>` : ''}<div class="sub" style="margin-top:4px">${ONSITE.ago(a.at)}${a.status !== 'pending' ? ', ' + a.status : ''}</div></div><div class="q num">${ONSITE.money(a.quote)}</div></div>`; }).join('') : '<p class="muted" style="margin:0">Nobody yet. Nearby trades have been told.</p>'}</div></section>
+          ${convos.length ? `<section><div class="lbl">Conversations</div><div class="tabs">${convos.map((tid) => `<button data-tab="${tid}" class="${tid === drawer.tab ? 'on' : ''}">${esc(ONSITE.trader(tid).name)}</button>`).join('')}</div>${threadHTML(ONSITE.thread(j.id, drawer.tab))}</section>` : ''}
         </div>`;
       $$('[data-tab]', el).forEach((b) => b.onclick = () => { drawer.tab = b.dataset.tab; renderDrawer(); });
       const op = $('#openpay', el); if (op) op.onclick = () => openDrawer('pay', j.id);
     } else if (drawer.kind === 'pay') {
-      const j = TH.job(drawer.id); if (!j || !j.pay) return closeDrawer();
-      const p = j.pay, c = TH.customer(j.customerId), h = payTrader(j), extras = j.extras || [], total = payTotal(p), back = refundedOf(p);
+      const j = ONSITE.job(drawer.id); if (!j || !j.pay) return closeDrawer();
+      const p = j.pay, c = ONSITE.customer(j.customerId), h = payTrader(j), extras = j.extras || [], total = payTotal(p), back = refundedOf(p);
       const canRefund = (p.state === 'held' || p.state === 'released') && !p.partial;
       const acts = !canRefund ? `<section style="display:flex;gap:10px"><button class="btn" id="pjob">Open the job</button></section>`
         : drawer.confirm ? `<section class="confirm"><div style="font-weight:500">Refund ${gbp(total)} to ${esc(c.name)}?</div>
@@ -1081,25 +1081,25 @@
       const pj = $('#pjob', el); if (pj) pj.onclick = () => openDrawer('job', j.id);
       const pr = $('#prefund', el); if (pr) pr.onclick = () => { drawer.confirm = true; renderDrawer(); };
       const pn = $('#pno', el); if (pn) pn.onclick = () => { drawer.confirm = false; renderDrawer(); };
-      const py = $('#pyes', el); if (py) py.onclick = () => { drawer.confirm = false; const amt = gbp(total); TH.refund(j.id, 'Jay Ferguson'); toast(`Refund of ${amt} issued on ${j.ref}`); };
+      const py = $('#pyes', el); if (py) py.onclick = () => { drawer.confirm = false; const amt = gbp(total); ONSITE.refund(j.id, 'Jay Ferguson'); toast(`Refund of ${amt} issued on ${j.ref}`); };
     } else {
-      const t = TH.trader(drawer.id); if (!t) return closeDrawer();
+      const t = ONSITE.trader(drawer.id); if (!t) return closeDrawer();
       const work = S().jobs.filter((j) => j.hiredId === t.id).sort((a, b) => (b.doneAt || b.postedAt) - (a.doneAt || a.postedAt));
       const earned = work.filter((j) => j.status === 'done').reduce((a, j) => a + (j.agreed || 0), 0);
-      el.innerHTML = `<div class="dh">${av(t, 'lg')}<div><h3>${esc(t.name)}</h3><div class="sub">${esc(t.business)}, ${esc(TH.trade(t.trade).name)} in ${esc(t.area)}</div><div style="margin-top:8px">${traderState(t)}</div></div><button class="x" id="dx" aria-label="Close">${I('close', 16)}</button></div>
+      el.innerHTML = `<div class="dh">${av(t, 'lg')}<div><h3>${esc(t.name)}</h3><div class="sub">${esc(t.business)}, ${esc(ONSITE.trade(t.trade).name)} in ${esc(t.area)}</div><div style="margin-top:8px">${traderState(t)}</div></div><button class="x" id="dx" aria-label="Close">${I('close', 16)}</button></div>
         <div class="db">
           <section><p style="margin:0;color:var(--text-2)">${esc(t.about)}</p></section>
           <section><dl class="dl-grid"><dt>Rating</dt><dd class="num">${ratingTxt(t)}</dd><dt>Jobs done</dt><dd class="num">${t.jobsDone}</dd><dt>Replies in</dt><dd>${t.status === 'verified' ? 'About ' + t.responseMins + ' min' : 'n/a'}</dd>
-            ${t.status === 'verified' ? `<dt>Availability</dt><dd>${esc(TH.availLabel(t))}</dd>` : ''}${t.tick ? `<dt>Tick</dt><dd>${tickTag(t)} <span class="muted">${t.tick === 'qualified' ? 'accreditation on file' : 'based on years in the trade'}</span></dd>` : ''}${t.business_type ? `<dt>Business</dt><dd>${esc(t.business_type)}</dd>` : ''}${t.email ? `<dt>Email</dt><dd>${esc(t.email)}</dd>` : ''}
+            ${t.status === 'verified' ? `<dt>Availability</dt><dd>${esc(ONSITE.availLabel(t))}</dd>` : ''}${t.tick ? `<dt>Tick</dt><dd>${tickTag(t)} <span class="muted">${t.tick === 'qualified' ? 'accreditation on file' : 'based on years in the trade'}</span></dd>` : ''}${t.business_type ? `<dt>Business</dt><dd>${esc(t.business_type)}</dd>` : ''}${t.email ? `<dt>Email</dt><dd>${esc(t.email)}</dd>` : ''}
             ${t.status === 'verified' ? `<dt>Reliability</dt><dd>${t.cancellations || 0} ${t.cancellations === 1 ? 'cancellation' : 'cancellations'}, ${t.noShows || 0} ${t.noShows === 1 ? 'no-show' : 'no-shows'}${t.repeatPct ? `<div class="sub">${t.repeatPct}% of customers book again</div>` : ''}</dd>` : ''}
-            <dt>Day rate</dt><dd class="num">${TH.money(t.dayRate)}</dd><dt>In the trade</dt><dd>${t.years} years</dd><dt>Joined</dt><dd>${joined(t)}</dd>${earned ? `<dt>Earned here</dt><dd class="num">${TH.money(earned)} <span class="muted">no lead fees</span></dd>` : ''}</dl></section>
+            <dt>Day rate</dt><dd class="num">${ONSITE.money(t.dayRate)}</dd><dt>In the trade</dt><dd>${t.years} years</dd><dt>Joined</dt><dd>${joined(t)}</dd>${earned ? `<dt>Earned here</dt><dd class="num">${ONSITE.money(earned)} <span class="muted">no lead fees</span></dd>` : ''}</dl></section>
           <section><div class="lbl">Checks</div>${t.docs.map((d) => `<div style="display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)">${I(d.status === 'approved' ? 'check' : d.status === 'rejected' ? 'close' : d.status === 'missing' ? 'flag' : 'clock', 16)}<div><div>${esc(d.type)}${d.status === 'missing' ? ' <span class="miss">Missing</span>' : ''}</div><div class="sub">${esc(d.detail)}</div></div></div>`).join('')}</section>
-          ${work.length ? `<section><div class="lbl">Work through ON SITE</div>${work.slice(0, 6).map((j) => `<div style="display:flex;gap:12px;padding:9px 0;border-top:1px solid var(--line)"><div style="flex:1"><div>${esc(j.title)}</div><div class="sub">${esc(TH.customer(j.customerId).name)}, ${esc(j.area)}</div></div><div style="text-align:right"><div class="num">${TH.money(j.agreed)}</div>${state(j.status)}</div></div>`).join('')}</section>` : ''}
+          ${work.length ? `<section><div class="lbl">Work through ON SITE</div>${work.slice(0, 6).map((j) => `<div style="display:flex;gap:12px;padding:9px 0;border-top:1px solid var(--line)"><div style="flex:1"><div>${esc(j.title)}</div><div class="sub">${esc(ONSITE.customer(j.customerId).name)}, ${esc(j.area)}</div></div><div style="text-align:right"><div class="num">${ONSITE.money(j.agreed)}</div>${state(j.status)}</div></div>`).join('')}</section>` : ''}
           <section style="display:flex;gap:10px;flex-wrap:wrap">${t.status === 'pending' ? `<a class="btn primary" href="#verification" id="goverify">Review documents</a>`
             : t.status === 'verified' ? `<button class="btn" id="toggleon">${t.online ? 'Set offline' : 'Set online'}</button>` : ''}</section>
         </div>`;
       const gv = $('#goverify', el); if (gv) gv.onclick = () => { verifySel = t.id; verifyDoc = 0; closeDrawer(); };
-      const to = $('#toggleon', el); if (to) to.onclick = () => TH.setOnline(t.id, !t.online);
+      const to = $('#toggleon', el); if (to) to.onclick = () => ONSITE.setOnline(t.id, !t.online);
     }
     $('#dx', el).onclick = closeDrawer;
   }
@@ -1151,17 +1151,17 @@
     if (next !== view || !$('#view').children.length) { view = next; if (map) { map.remove(); map = null; } renderView(); window.scrollTo(0, 0); }
     if (arg && next === 'jobs') { const j = S().jobs.find((x) => x.ref === arg || x.id === arg); if (j) openDrawer('job', j.id); }
     if (arg && next === 'payments') { const j = S().jobs.find((x) => (x.ref === arg || x.id === arg) && x.pay); if (j) openDrawer('pay', j.id); }
-    if (arg && next === 'trades') { const t = TH.trader(arg); if (t) openDrawer('trader', t.id); }
-    if (arg && next === 'verification' && TH.trader(arg)) { verifySel = arg; verifyDoc = 0; renderView(); }
+    if (arg && next === 'trades') { const t = ONSITE.trader(arg); if (t) openDrawer('trader', t.id); }
+    if (arg && next === 'verification' && ONSITE.trader(arg)) { verifySel = arg; verifyDoc = 0; renderView(); }
   }
 
-  $('#mark').innerHTML = TH_LOGO(42);
+  $('#mark').innerHTML = OS_LOGO(42);
   $('#scrim').onclick = closeDrawer;
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
-  $('#reset').onclick = () => { grow = growSeed(); saveGrow(); TH.reset(); seenFeed.clear(); seenJobs.clear(); toast('Demo data reset'); };
+  $('#reset').onclick = () => { grow = growSeed(); saveGrow(); ONSITE.reset(); seenFeed.clear(); seenJobs.clear(); toast('Demo data reset'); };
   window.addEventListener('hashchange', route);
   let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (view === 'overview') { renderChart.drawn = true; renderChart(); } }, 150); });
-  TH.on(refresh);
+  ONSITE.on(refresh);
   setInterval(() => { renderMeta(); if (view === 'overview') renderFeed(); }, 30000);
   route();
 })();
