@@ -629,7 +629,7 @@
     if (!SR || EMBED) return setTimeout(fake, 700);
     try {
       const rec = new SR(); rec.lang = 'en-GB'; rec.interimResults = true; rec.continuous = true; let got = false, base = ta.value ? ta.value + ' ' : '';
-      rec.onresult = (e) => { got = true; let t = ''; for (let k = 0; k < e.results.length; k++) t += e.results[k][0].transcript; ta.value = base + t; };
+      rec.onresult = (e) => { got = true; let t = ''; for (let k = 0; k < e.results.length; k++) { const s = String(e.results[k][0].transcript || '').replace(/\s+/g, ' ').trim(); if (!s) continue; /* Android Chrome repeats everything said so far in each result, so a result that carries on from the text replaces it. */ const n = (x) => x.toLowerCase().replace(/[.,!?]/g, ''); t = (!t || n(s).indexOf(n(t)) === 0) ? s : t + ' ' + s; } ta.value = base + t; };
       rec.onerror = () => { if (!got) fake(); };
       rec.onend = () => { if (got) done(); };
       v._stop = () => rec.stop();
