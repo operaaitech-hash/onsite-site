@@ -31,7 +31,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500..900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="../shared/brand.css?v=12030132">
+<link rel="stylesheet" href="../shared/brand.css?v=12051405">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overscroll-behavior:none}
@@ -270,6 +270,17 @@ body.bare .composer{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}
 .step.r{transform:translateX(100%);opacity:0}
 .step.l{transform:translateX(-30%);opacity:0}
 .step h2{font-size:26px;margin-bottom:6px}
+.tsearch{display:flex;align-items:center;gap:10px;height:50px;padding:0 16px;margin-top:16px;background:var(--panel);border-radius:16px;color:var(--muted)}
+.tsearch input{flex:1;min-width:0;background:none;border:0;outline:0;font-size:16px;color:var(--text);-webkit-appearance:none;appearance:none}
+.tsearch input::-webkit-search-cancel-button{-webkit-appearance:none}
+.tsearch:focus-within{box-shadow:0 0 0 1.5px var(--hi) inset}
+#tsnone{margin-top:12px}
+.tgrid button[hidden]{display:none}
+[hidden]{display:none!important}
+.tsug{margin-top:10px;padding:12px 14px;border-radius:14px;background:rgba(255,222,0,.08);box-shadow:0 0 0 1px rgba(255,222,0,.28) inset;font-size:14px;line-height:1.4}
+.tsug span{display:block;font-weight:600;color:var(--text)}
+.tsug button{color:var(--hi);font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:0;background:none;border:0;font:inherit;cursor:pointer}
+.tsug small{display:block;margin-top:3px;color:var(--muted);font-size:12.5px}
 .tgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:18px}
 .tgrid button{background:var(--panel);border-radius:16px;padding:16px 8px 14px;display:flex;flex-direction:column;align-items:center;gap:10px;font-size:12.5px;font-weight:600;color:var(--text-2);text-align:center;line-height:1.2;transition:all .25s var(--ease)}
 .tgrid button .ico{color:var(--hi)}
@@ -486,8 +497,8 @@ body.bare .ucard{bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
   </div>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="../shared/icons.js?v=12030132"></script>
-<script src="../shared/store.js?v=12030132"></script>
-<script src="app.js?v=12030132"></script>
+<script src="../shared/icons.js?v=12051405"></script>
+<script src="../shared/store.js?v=12051405"></script>
+<script src="app.js?v=12051405"></script>
 </body>
 </html>

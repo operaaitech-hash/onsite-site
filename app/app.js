@@ -540,9 +540,10 @@
       const startOpts = [['Tomorrow', 1], ['The day after', 2], ['Next Monday', ((8 - new Date().getDay()) % 7) || 7], ['Flexible', 0]];
       return '<div class="nav"><button class="ib" data-act="pback">' + I('back', 20) + '</button><div class="t">Post a job</div><button class="ib" data-act="back">' + I('close', 19) + '</button></div>' +
         '<div class="prog"><i id="pbar"></i></div><div class="steps">' +
-        '<div class="step" data-s="0"><h2>' + (T ? 'Who do you need?' : 'What do you need?') + '</h2><p class="muted">' + (T ? 'Short on hands? Post it and let local trades come to you. Free.' : 'Pick the trade. You can post as many jobs as you like, free.') + '</p><div class="tgrid">' +
+        '<div class="step" data-s="0"><h2>' + (T ? 'Who do you need?' : 'What do you need?') + '</h2><p class="muted">' + (T ? 'Short on hands? Post it and let local trades come to you. Free.' : 'Pick the trade. You can post as many jobs as you like, free.') + '</p>' +
+        '<label class="tsearch">' + I('search', 18) + '<input id="tsearch" type="search" maxlength="60" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" placeholder="' + (T ? 'Search trades, e.g. labourer or roofer' : 'Not sure? Type the problem, e.g. leaking tap') + '"></label><p class="muted sm" id="tsnone" hidden>Nothing matches that. A handyman covers most small jobs, or pick the closest trade and describe it on the next step.</p><div class="tgrid" id="tgrid">' +
         (T ? [ONSITE.trade('labourer')].concat(ONSITE.tradesOn().filter((t) => t.id !== 'labourer')) : ONSITE.tradesOn()).map((t) => '<button data-act="ptrade" data-id="' + t.id + '">' + I(t.icon, 26) + esc(t.name) + '</button>').join('') + '</div></div>' +
-        '<div class="step" data-s="1"><h2>Tell them about it</h2><p class="muted" id="ptradeName"></p>' +
+        '<div class="step" data-s="1"><h2>Tell them about it</h2><p class="muted" id="ptradeName"></p><div class="tsug" id="tsug" hidden></div>' +
         '<label class="fld"><span>Job title</span><input id="ptitle" maxlength="70" placeholder="e.g. Two sockets need moving"></label>' +
         '<div class="fld"><span>Details</span><div class="voice" id="pvoice"><button class="mic" data-act="voice" aria-label="Describe it out loud">' + I('mic', 22) + '</button><div class="grow"><b id="pvl">Say it instead of typing</b><div class="wave" id="pwave">' + Array.from({ length: 22 }, (_, i) => '<i style="animation-delay:' + (i * 0.06) + 's"></i>').join('') + '</div><span id="pvs">Tap the mic and describe the job</span></div></div>' +
         '<textarea id="pdesc" style="margin-top:8px" placeholder="Or type what\'s the problem, how big is the job, anything they should know?"></textarea></div>' +
@@ -567,8 +568,9 @@
     },
     mount(el, p) {
       if (p && p.title) { $('#ptitle', el).value = p.title; pf.title = p.title; pf.desc = p.title; $('#pdesc', el).value = p.title; pf.fromPost = p.fromPost; }
-      $('#ptitle', el).addEventListener('input', (e) => { pf.title = e.target.value; postSync(el); });
-      $('#pdesc', el).addEventListener('input', (e) => { pf.desc = e.target.value; });
+      const ts = $('#tsearch', el); ts && ts.addEventListener('input', () => tradeFilter(el));
+      $('#ptitle', el).addEventListener('input', (e) => { pf.title = e.target.value; postSync(el); suggestTrade(el); });
+      $('#pdesc', el).addEventListener('input', (e) => { pf.desc = e.target.value; suggestTrade(el); });
       $('#pfile', el).addEventListener('change', (e) => addPhotos(el, e.target.files));
       const pr = $('#prate', el); pr && pr.addEventListener('input', (e) => { pf.dayRate = parseInt(e.target.value.replace(/[^0-9]/g, ''), 10) || 0; postSync(el); });
       const ph = $('#phr', el); ph && ph.addEventListener('input', (e) => { pf.hourRate = parseInt(e.target.value.replace(/[^0-9]/g, ''), 10) || 0; postSync(el); });
@@ -607,6 +609,67 @@
     }
     if (!initial && pf.step === 1) setTimeout(() => $('#ptitle', el).focus({ preventScroll: true }), 450);
   }
+  /* Words people use for a problem, pointing at the trade that fixes it. Used by the search on the first step of posting a job. */
+  const TRADE_WORDS = {
+    electrician: 'electric electrics electrical socket sockets plug switch light lights lighting fuse fusebox consumer unit rewire rewiring wiring power tripping trip cooker oven hob extractor fan ev charger smoke alarm bell chime eicr',
+    plumber: 'plumbing leak leaking leaks tap taps pipe pipes burst toilet loo cistern sink basin shower bath radiator radiators water pressure stopcock washing machine dishwasher overflow immersion',
+    gas: 'gas boiler heating central heating hot water combi thermostat gas safe cooker hob fire pilot service',
+    builder: 'build building extension loft conversion knock through wall structural renovation refurbishment garage conversion porch foundations rsj steel',
+    carpenter: 'carpentry joiner joinery wood wooden door doors hang skirting shelves shelving wardrobe wardrobes fitted cupboard stairs staircase banister decking frame architrave',
+    roofer: 'roof roofing tiles slates slate gutter gutters guttering fascia soffit flat roof chimney lead flashing skylight velux',
+    decorator: 'paint painting painter decorate decorating decorator wallpaper wallpapering gloss emulsion ceiling walls woodwork exterior',
+    plasterer: 'plaster plastering skim skimming render rendering artex ceiling crack cracks drylining plasterboard',
+    tiler: 'tile tiles tiling grout grouting splashback wet room mosaic porcelain',
+    kitchen: 'kitchen worktop worktops units cabinets cupboards fit kitchen new kitchen',
+    bathroom: 'bathroom ensuite en suite wet room shower room bath fit bathroom new bathroom',
+    landscaper: 'garden gardening gardener landscape landscaping patio paving turf lawn grass hedge hedges driveway decking planting tree trees shed',
+    locksmith: 'lock locks locked out key keys door lock snapped key burglary security upvc lock',
+    handyman: 'handyman odd jobs small jobs flat pack flatpack assemble furniture hang picture pictures mirror tv mount curtain blinds shelf',
+    bricklayer: 'brick bricks brickwork bricklaying wall garden wall repointing pointing blockwork chimney',
+    flooring: 'floor floors flooring laminate carpet carpets vinyl lvt wood floor sanding sand floorboards underlay',
+    windows: 'window windows door doors glazing double glazing glass pane upvc bifold patio door sash conservatory misted',
+    drainage: 'drain drains drainage blocked blockage sewer sewage manhole soakaway smell gully unblock toilet blocked',
+    labourer: 'labourer labour labouring extra hands digging carrying clearing site clearance mate',
+    scaffolder: 'scaffold scaffolding tower access',
+    fencer: 'fence fences fencing gate gates panels posts trellis',
+    aircon: 'air conditioning aircon air con ac cooling heat pump ventilation',
+  };
+  const TRADE_SKIP = ['the', 'and', 'for', 'with', 'not', 'new', 'need', 'needs', 'want', 'fix', 'fixing', 'broken', 'work', 'working', 'works', 'my', 'our', 'in', 'on', 'of', 'to', 'is', 'it', 'at', 'an', 'some', 'keep', 'keeps', 'has', 'have', 'put', 'up', 'out', 'no', 'job'];
+  function tradeMatches(q) {
+    const words = String(q || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length > 1 && !TRADE_SKIP.includes(w));
+    if (!words.length) return null;
+    const stem = (w) => w.replace(/(ing|ers|er|es|s)$/, '');
+    const scores = {};
+    ONSITE.tradesOn().forEach((t) => {
+      const hay = (t.name + ' ' + (TRADE_WORDS[t.id] || '')).toLowerCase(), list = hay.split(/\s+/);
+      let n = 0;
+      words.forEach((w) => { const sw = stem(w); if (sw.length < 4 ? list.some((h) => h === w || h === sw) : list.some((h) => h.indexOf(sw) === 0 || (h.length > 4 && sw.indexOf(stem(h)) === 0))) n += 2; });
+      if (n) scores[t.id] = n;
+    });
+    return scores;
+  }
+  function tradeFilter(el) {
+    const inp = $('#tsearch', el), grid = $('#tgrid', el); if (!inp || !grid) return;
+    const scores = tradeMatches(inp.value), btns = $$('[data-act=ptrade]', grid);
+    let shown = 0;
+    btns.forEach((b) => { const ok = !scores || !!scores[b.dataset.id]; b.hidden = !ok; if (ok) shown++; b.style.order = scores && scores[b.dataset.id] ? String(-scores[b.dataset.id]) : ''; });
+    const none = $('#tsnone', el); if (none) none.hidden = shown > 0;
+    if (!shown) btns.forEach((b) => { b.hidden = false; b.style.order = b.dataset.id === 'handyman' ? '-1' : ''; });
+  }
+  /* While someone writes up the job, check it against the trade they picked. If the words clearly point to
+     another trade, offer it as a one-tap switch. Nothing changes unless they tap it. */
+  const A_TRADE = { gas: 'a gas engineer', decorator: 'a painter and decorator', kitchen: 'a kitchen fitter', bathroom: 'a bathroom fitter', flooring: 'a flooring fitter', windows: 'a windows and doors fitter', drainage: 'a drainage engineer', aircon: 'an air conditioning engineer', electrician: 'an electrician' };
+  const aTrade = (id) => A_TRADE[id] || 'a ' + ONSITE.trade(id).name.toLowerCase();
+  function suggestTrade(el) {
+    const box = $('#tsug', el); if (!box || !pf.trade) return;
+    const scores = tradeMatches((pf.title || '') + ' ' + (pf.desc || '')) || {};
+    const cur = scores[pf.trade] || 0;
+    const best = Object.keys(scores).filter((id) => id !== pf.trade && id !== 'handyman' && scores[id] >= 2 && (cur === 0 || scores[id] >= cur + 4)).sort((a, b) => scores[b] - scores[a]);
+    const top = best.filter((id) => scores[id] === scores[best[0]]).slice(0, 2);
+    if (!top.length) { box.hidden = true; box.innerHTML = ''; return; }
+    box.innerHTML = '<span>Sounds like a job for ' + top.map((id) => '<button data-act="tswitch" data-id="' + id + '">' + esc(aTrade(id)) + '</button>').join(' or ') + '</span><small>Tap to switch, or carry on if you’re happy with ' + esc(aTrade(pf.trade).replace(/^an? /, '')) + '.</small>';
+    box.hidden = false;
+  }
   const PLACEHOLDER = { electrician: 'e.g. Two sockets need moving', plumber: 'e.g. Leaking tap in the bathroom', gas: 'e.g. Annual boiler service', builder: 'e.g. Knock through to the kitchen', carpenter: 'e.g. Fitted wardrobes in the loft', roofer: 'e.g. Slipped tiles after the storm', decorator: 'e.g. Paint the hallway and landing', landscaper: 'e.g. Lay a new patio', labourer: 'e.g. Labourer needed for three days', locksmith: 'e.g. Locked out, front door' };
   const VOICE = {
     electrician: ['Sockets keep tripping in the kitchen', 'The kitchen sockets trip every time the kettle and the toaster are on together. Started last week. It\'s a 1930s semi, fuse box is in the hallway cupboard.'],
@@ -629,7 +692,7 @@
     if (!SR || EMBED) return setTimeout(fake, 700);
     try {
       const rec = new SR(); rec.lang = 'en-GB'; rec.interimResults = true; rec.continuous = true; let got = false, base = ta.value ? ta.value + ' ' : '';
-      rec.onresult = (e) => { got = true; let t = ''; for (let k = 0; k < e.results.length; k++) { const s = String(e.results[k][0].transcript || '').replace(/\s+/g, ' ').trim(); if (!s) continue; /* Android Chrome repeats everything said so far in each result, so a result that carries on from the text replaces it. */ const n = (x) => x.toLowerCase().replace(/[.,!?]/g, ''); t = (!t || n(s).indexOf(n(t)) === 0) ? s : t + ' ' + s; } ta.value = base + t; };
+      rec.onresult = (e) => { got = true; let t = ''; for (let k = 0; k < e.results.length; k++) { const s = String(e.results[k][0].transcript || '').replace(/\s+/g, ' ').trim(); if (!s) continue; /* Android Chrome repeats everything said so far in each result, so a result that carries on from the text replaces it. */ const n = (x) => x.toLowerCase().replace(/[.,!?]/g, ''); t = (!t || n(s).indexOf(n(t)) === 0) ? s : t + ' ' + s; } ta.value = base + t; pf.desc = ta.value; suggestTrade(el); };
       rec.onerror = () => { if (!got) fake(); };
       rec.onend = () => { if (got) done(); };
       v._stop = () => rec.stop();
@@ -1267,7 +1330,8 @@
     },
     mode: (b) => setMode(b.dataset.mode),
     reset: () => { ONSITE.reset(); seenApps.clear(); seenJobs.clear(); markSeen(); S().notes.forEach((n) => toasted.add(n.id)); setMode(mode, true); toast('Demo restarted.'); },
-    ptrade: (b) => { pf.trade = b.dataset.id; if (pf.T) { pf.dayRate = pf.trade === 'labourer' ? 140 : 220; const pr = $('#prate', top().el); if (pr) pr.value = pf.dayRate; } postSync(top().el); setTimeout(() => { pf.step = 1; postSync(top().el); }, 260); },
+    tswitch: (b) => { const el = top().el; pf.trade = b.dataset.id; $$('[data-act=ptrade]', el).forEach((x) => x.classList.toggle('on', x.dataset.id === pf.trade)); postSync(el); suggestTrade(el); toast('Switched to ' + aTrade(pf.trade).replace(/^an? /, '')); },
+    ptrade: (b) => { pf.trade = b.dataset.id; { const ts = $('#tsearch', top().el), q = ts ? ts.value.trim() : '', tt = $('#ptitle', top().el); if (ts) ts.blur(); if (q.split(/\s+/).length > 1 && tt && !tt.value && !pf.title) { pf.title = q.charAt(0).toUpperCase() + q.slice(1); tt.value = pf.title; } } suggestTrade(top().el); if (pf.T) { pf.dayRate = pf.trade === 'labourer' ? 140 : 220; const pr = $('#prate', top().el); if (pr) pr.value = pf.dayRate; } postSync(top().el); setTimeout(() => { pf.step = 1; postSync(top().el); }, 260); },
     pwhen: (b) => { pf.when = b.dataset.v; postSync(top().el); },
     pbudget: (b) => { pf.budget = b.dataset.v; postSync(top().el); },
     pdur: (b) => { pf.duration = b.dataset.v; postSync(top().el); },
