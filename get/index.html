@@ -30,6 +30,7 @@
   var q = new URLSearchParams(location.search), src = (q.get('src') || '').replace(/[^a-z0-9-]/gi, '').slice(0, 30);
   var to = '/';
   if (src) to += (to.indexOf('?') < 0 ? '?' : '&') + 'src=' + src;
+  if (q.get('side') === 'trade') to += (to.indexOf('?') < 0 ? '?' : '&') + 'side=trade';
   location.replace(to);
 })();
 </script>

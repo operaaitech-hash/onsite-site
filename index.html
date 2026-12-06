@@ -32,7 +32,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="./shared/brand.css?v=12051405">
+<link rel="stylesheet" href="./shared/brand.css?v=12061535">
 <style>
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -81,14 +81,49 @@ p{margin:0}
 
 /* hero */
 .hero{position:relative;min-height:100svh;display:flex;align-items:center;padding-block:120px 80px;isolation:isolate;overflow:hidden}
-.hero .wrap{display:grid;grid-template-columns:1.15fr .85fr;gap:clamp(32px,6vw,96px);align-items:center;width:100%}
-.hero h1{font-size:clamp(40px,5.2vw,80px)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,410px);gap:clamp(28px,3.4vw,56px);align-items:center;width:100%}
+.hero h1{font-size:clamp(38px,4.1vw,60px)}
 .hero h1 span{display:block}
 .hero .lede{margin-top:30px}
 .hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:40px}
 .live{margin-top:34px;font-size:14.5px;color:var(--muted)}
 .live b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
-.hero-phone{justify-self:center;position:relative}
+.hero-phone{justify-self:center;position:relative;order:2}
+.hero-phone .device{--w:250px}
+
+/* early access: the sign-up card */
+.signup{order:3;justify-self:end;width:100%;max-width:440px;background:#F5F5EF;color:#0B0B0B;border-radius:26px;padding:26px 26px 22px;box-shadow:0 50px 100px -30px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,.06);scroll-margin-top:92px}
+.signup [hidden]{display:none!important}
+.signup h2{font-family:var(--display);font-weight:800;font-size:24px;line-height:1;letter-spacing:-.01em;text-transform:uppercase}
+.signup .sub{margin-top:9px;font-size:14.5px;line-height:1.5;color:#55554F}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:18px;padding:4px;border-radius:14px;background:#E3E2D8}
+.seg button{height:42px;border:0;border-radius:11px;background:transparent;font:600 14.5px/1 var(--body);color:#55554F;cursor:pointer;transition:background .25s,color .25s,box-shadow .25s}
+.seg button[aria-checked="true"]{background:#fff;color:#0B0B0B;box-shadow:0 1px 2px rgba(0,0,0,.14),0 0 0 1px rgba(0,0,0,.04)}
+.seg button:focus-visible,.signup .go:focus-visible,.signup .txt:focus-visible{outline:2px solid #0B0B0B;outline-offset:2px}
+.signup form{margin-top:16px;display:grid;gap:12px}
+.fld{display:grid;gap:6px;min-width:0;align-content:start}
+.fld label{font:600 13px/1.2 var(--body);color:#1B1B19}
+.fld label i{font-style:normal;font-weight:500;color:#77776F}
+.fld input,.fld select{width:100%;height:46px;padding:0 14px;border-radius:12px;border:1px solid #CBCABF;background:#fff;color:#0B0B0B;font:500 16px/1.2 var(--body);appearance:none;-webkit-appearance:none;transition:border-color .2s,box-shadow .2s}
+.fld input::placeholder{color:#9A9A92;font-weight:400}
+.fld select{padding-right:36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%230B0B0B' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
+.fld select:invalid,.fld select.empty{color:#9A9A92;font-weight:400}
+.fld input:focus,.fld select:focus{outline:0;border-color:#0B0B0B;box-shadow:0 0 0 3px rgba(11,11,11,.12)}
+.fld [aria-invalid="true"]{border-color:#B3261E;box-shadow:0 0 0 3px rgba(179,38,30,.12)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.signup .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.signup .err{font-size:14px;line-height:1.45;font-weight:500;color:#A1231B}
+.signup .go{height:52px;margin-top:2px;border:0;border-radius:999px;background:#0B0B0B;color:var(--hi);font:700 16px/1 var(--body);cursor:pointer;transition:transform .4s var(--spring),opacity .3s}
+.signup .go:hover{transform:translateY(-1px)}
+.signup .go[disabled]{opacity:.6;cursor:default;transform:none}
+.signup .fine{font-size:12.5px;line-height:1.5;color:#66665F}
+.signup .fine a{color:#1B1B19}
+.signup .su-done{display:flex;flex-direction:column;align-items:center;text-align:center;padding:18px 0 4px}
+.signup .tick{width:52px;height:52px;border-radius:50%;background:var(--hi);display:grid;place-items:center;margin-bottom:20px}
+.signup .su-done p{margin-top:12px;font-size:15.5px;line-height:1.55;color:#3A3A36}
+.signup .su-done p b{color:#0B0B0B;font-weight:600;overflow-wrap:anywhere}
+.signup .su-done .go{width:100%;margin-top:22px}
+.signup .txt{display:block;margin:14px auto 0;padding:6px 8px;border:0;background:none;font:600 14.5px/1 var(--body);color:#1B1B19;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .hero-fade{position:absolute;left:0;right:0;bottom:0;height:160px;background:linear-gradient(transparent,var(--ink));z-index:-1}
 
 /* device */
@@ -337,12 +372,21 @@ footer .base{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-
 @media (max-width:760px){footer .wrap{grid-template-columns:1fr 1fr}footer .first{grid-column:1/-1}}
 
 /* hero mobile */
-@media (max-width:900px){
-  .hero{padding-block:110px 40px;min-height:auto}
-  .hero .wrap{grid-template-columns:1fr}
-  .hero-phone .device{--w:min(300px,74vw)}
-  .hero-phone{margin-top:20px}
+@media (max-width:1180px){
+  .hero .wrap{grid-template-columns:minmax(0,1fr) minmax(0,410px)}
+  .hero h1{font-size:clamp(38px,4.6vw,56px)}
+  .hero-phone{display:none}
 }
+@media (max-width:900px){
+  .hero{padding-block:104px 40px;min-height:auto}
+  .hero .wrap{grid-template-columns:1fr;gap:30px}
+  .hero h1{font-size:clamp(27px,8.3vw,52px)}
+  .hero .lede{margin-top:18px}
+  .signup{order:2;justify-self:center;max-width:520px;padding:22px 20px 20px;border-radius:22px}
+  .hero-phone{display:block;order:3;margin-top:14px}
+  .hero-phone .device{--w:min(300px,74vw)}
+}
+@media (max-width:360px){.pair{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -356,7 +400,7 @@ footer .base{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-
       <a href="#trades">For trades</a>
       <a href="#faq">Questions</a>
     </nav>
-    <a class="btn btn-hi" href="#get">Get the app</a>
+    <a class="btn btn-hi" href="#signup" data-side>Get early access</a>
   </div>
 </header>
 
@@ -370,11 +414,38 @@ footer .base{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-
     <div>
       <h1 class="display rv"><span>Find your trade.</span><span>Build your team.</span></h1>
       <p class="lede rv d1">Post any job, big or small, or find a hand on site for a few days. Verified local trades apply and you choose who does it. Free to join, with no lead fees.</p>
-      <div class="hero-actions rv d2">
-        <a class="btn btn-hi" href="#get">Post a job</a>
-        <a class="btn btn-line" href="./app/?mode=customer&amp;join=1" data-join>Join as a trade</a>
+    </div>
+    <div class="signup rv d2" id="signup">
+      <div id="suAsk">
+        <h2>Get early access</h2>
+        <p class="sub">Be first in when ON SITE opens. Join the list and we'll email you the day the app is out.</p>
+        <div class="seg" role="radiogroup" aria-label="Which are you?">
+          <button type="button" role="radio" aria-checked="true" data-pick="customer">I need a trade</button>
+          <button type="button" role="radio" aria-checked="false" tabindex="-1" data-pick="trade">I'm a trade</button>
+        </div>
+        <form id="suForm" novalidate>
+          <div class="fld"><label for="suName">Full name</label><input id="suName" name="name" autocomplete="name" maxlength="80" required></div>
+          <div class="fld"><label for="suEmail">Email</label><input id="suEmail" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" required></div>
+          <div class="fld" data-for="trade" hidden><label for="suPhone">Mobile <i>(optional)</i></label><input id="suPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="24"></div>
+          <div class="pair">
+            <div class="fld" data-for="trade" hidden><label for="suTrade">Your trade</label><select id="suTrade" name="trade" class="empty"><option value="">Choose</option><option value="electrician">Electrician</option><option value="plumber">Plumber</option><option value="gas">Gas engineer</option><option value="builder">Builder</option><option value="carpenter">Carpenter</option><option value="roofer">Roofer</option><option value="decorator">Painter and decorator</option><option value="plasterer">Plasterer</option><option value="tiler">Tiler</option><option value="kitchen">Kitchen fitter</option><option value="bathroom">Bathroom fitter</option><option value="landscaper">Landscaper</option><option value="locksmith">Locksmith</option><option value="handyman">Handyman</option><option value="bricklayer">Bricklayer</option><option value="flooring">Flooring</option><option value="windows">Windows and doors</option><option value="drainage">Drainage</option><option value="labourer">Labourer</option><option value="scaffolder">Scaffolder</option><option value="fencer">Fencer</option><option value="aircon">Air conditioning</option><option value="other">Another trade</option></select></div>
+            <div class="fld"><label for="suArea">Postcode or town</label><input id="suArea" name="area" autocomplete="postal-code" autocapitalize="characters" maxlength="60" required></div>
+            <div class="fld" data-for="customer"><label for="suKind">I'm a <i>(optional)</i></label><select id="suKind" name="customerKind" class="empty"><option value="">Choose</option><option>Homeowner</option><option>Landlord</option><option>Letting agent</option><option>Property manager</option><option>Business</option></select></div>
+          </div>
+          <div class="hp" aria-hidden="true"><label for="suWeb">Website</label><input id="suWeb" name="website" tabindex="-1" autocomplete="off"></div>
+          <p class="err" id="suErr" role="alert" hidden></p>
+          <button class="go" type="submit" id="suGo">Join early access</button>
+          <p class="fine" id="suFine">We'll only use your details to tell you when ON SITE opens. You can leave the list at any time. <a href="https://api.onsitetrades.app/privacy" target="_blank" rel="noopener">Privacy</a></p>
+        </form>
       </div>
-      <p class="live rv d3" id="heroLive">&nbsp;</p>
+      <div class="su-done" id="suDone" tabindex="-1" hidden>
+        <div class="tick"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0B0B0B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5 10 18l9.5-11"/></svg></div>
+        <h2 id="suDoneTitle">You're on the list</h2>
+        <p id="suDoneText"></p>
+        <p id="suDoneAsk"></p>
+        <button class="go" type="button" id="suShare">Share ON SITE</button>
+        <button class="txt" type="button" id="suAgain">Add someone else</button>
+      </div>
     </div>
     <div class="hero-phone rv d2">
       <div class="device" data-device>
@@ -389,7 +460,7 @@ footer .base{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-
 <section class="statement" id="free">
   <div class="wrap">
     <h2 class="display rv">Stop paying for leads.</h2>
-    <p class="lede rv d1">Most trade sites make money by charging tradespeople to quote. That cost ends up in your price, and good trades walk away from it. ON SITE never charges anyone for a lead, so the job goes to whoever does it best.</p>
+    <p class="lede rv d1">Most trade sites make money by charging tradespeople to quote. That cost ends up in your price, and good trades walk away from it. ON SITE never charges anyone for a lead, so the job goes to whoever does it best. We only earn when a job is booked and paid through the app, from a small fee on that payment.</p>
     <div class="ledger">
       <div class="col them rv">
         <h3>The usual trade directory</h3>
@@ -527,10 +598,10 @@ footer .base{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-
   <div class="wrap">
     <h2 class="display rv">Every job, at home or on site.</h2>
     <div class="rows">
-      <div class="rowi rv"><h3>Homeowners</h3><p>From a blocked sink to a new kitchen. Post it once, hear from trades who are local, insured and checked, and pick the one you like.</p><a href="#get">Post a job <span data-i="next" data-s="16"></span></a></div>
-      <div class="rowi rv"><h3>Landlords</h3><p>Gas safety certificates, EICRs, a lock change between tenants. Keep every job, quote and invoice for each property in one account.</p><a href="#get">Get the app <span data-i="next" data-s="16"></span></a></div>
+      <div class="rowi rv"><h3>Homeowners</h3><p>From a blocked sink to a new kitchen. Post it once, hear from trades who are local, insured and checked, and pick the one you like.</p><a href="#signup" data-side="customer">Post a job <span data-i="next" data-s="16"></span></a></div>
+      <div class="rowi rv"><h3>Landlords</h3><p>Gas safety certificates, EICRs, a lock change between tenants. Keep every job, quote and invoice for each property in one account.</p><a href="#signup" data-side="customer">Get early access <span data-i="next" data-s="16"></span></a></div>
       <div class="rowi rv"><h3>Letting agents and property managers</h3><p>Raise jobs for any address on your books, let tenants share photos, and see who's booked and when without chasing anyone on the phone.</p><a href="#faq">How it works for teams <span data-i="next" data-s="16"></span></a></div>
-      <div class="rowi rv"><h3>Builders and contractors</h3><p>Short a labourer on Monday, or need second fix sparks for three days? Post the start date, the day rate and how long, and trades nearby apply.</p><a href="#get">Post day-rate work <span data-i="next" data-s="16"></span></a></div>
+      <div class="rowi rv"><h3>Builders and contractors</h3><p>Short a labourer on Monday, or need second fix sparks for three days? Post the start date, the day rate and how long, and trades nearby apply.</p><a href="#signup" data-side="trade">Post day-rate work <span data-i="next" data-s="16"></span></a></div>
     </div>
   </div>
 </section>
@@ -552,9 +623,9 @@ footer .base{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-
         <div><span class="ic" data-i="eye"></span><p><b>Switch on when you're free</b><span>Go online and you appear on the live map for customers nearby. Switch off when the van's full.</span></p></div>
         <div><span class="ic" data-i="bolt"></span><p><b>Jobs come to your phone</b><span>Homeowners' jobs and day-rate work from local firms land as they're posted. Apply with a price and a message in seconds.</span></p></div>
         <div><span class="ic" data-i="star"></span><p><b>Build your team</b><span>Save the trades you rate to My Team, book them again in a tap and send them work first. Your accreditations, insurance and reviews from paid jobs sit on one profile.</span></p></div>
-        <div><span class="ic" data-i="pound"></span><p><b>No lead fees, paid on time</b><span>Applying is free. When you're booked the customer pays up front, and you're paid as soon as the job is signed off.</span></p></div>
+        <div><span class="ic" data-i="pound"></span><p><b>No lead fees, paid on time</b><span>Applying is free. When you're booked the customer pays up front, and you're paid as soon as the job is signed off, less a small ON SITE fee.</span></p></div>
       </div>
-      <div class="hero-actions rv d3"><a class="btn btn-hi" href="./app/?mode=customer&amp;join=1" data-join>Join as a trade</a></div>
+      <div class="hero-actions rv d3"><a class="btn btn-hi" href="#signup" data-side="trade">Join as a trade</a></div>
     </div>
   </div>
 </section>
@@ -601,14 +672,10 @@ footer .base{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-
   <div class="ground" data-par="0.15"></div>
   <div class="wrap">
         <h2 class="display rv">Good trades. Close by.</h2>
-    <p class="lede rv d1">Download ON SITE and post your first job in a couple of minutes, or set up your trade profile tonight.</p>
+    <p class="lede rv d1">Join the list and we'll email you the day the app is out. It's free to join, whether you need a job done or you do the work.</p>
     <div class="hero-actions rv d2">
-      <a class="badge" href="#" aria-label="Download on the App Store">
-        <svg width="24" height="28" viewBox="0 0 384 512" fill="#fff" aria-hidden="true"><path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg>
-        <span><small>Download on the</small><strong>App Store</strong></span></a>
-      <a class="badge" href="#" aria-label="Get it on Google Play">
-        <svg width="24" height="26" viewBox="0 0 24 26" aria-hidden="true"><path d="M1 1.5 13.6 13 1 24.5c-.3-.3-.5-.8-.5-1.4V2.9c0-.6.2-1.1.5-1.4Z" fill="#00D7FE"/><path d="m17.8 17.2-4.2-4.2 4.2-4.2 5 2.9c1.4.8 1.4 2.1 0 2.9l-5 2.6Z" fill="#FFCE00"/><path d="M17.8 17.2 13.6 13 1 24.5c.5.5 1.2.5 2.1 0l14.7-7.3Z" fill="#FF3A44"/><path d="M17.8 8.8 3.1 1.5C2.2 1 1.5 1 1 1.5L13.6 13l4.2-4.2Z" fill="#00F076"/></svg>
-        <span><small>Get it on</small><strong>Google Play</strong></span></a>
+      <a class="btn btn-hi" href="#signup" data-side="customer">I need a trade</a>
+      <a class="btn btn-line" href="#signup" data-side="trade">I'm a trade</a>
     </div>
   </div>
 </section>
@@ -623,17 +690,115 @@ footer .base{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-
     </div>
     <div><h4>Use it</h4><a href="#how">How it works</a><a href="#map">Live map</a><a href="#trades">For trades</a><a href="#who">Landlords and agents</a></div>
     <div><h4>Company</h4><a href="#verify">How we check trades</a><a href="#faq">Questions</a><a href="mailto:hello@onsitetrades.app">hello@onsitetrades.app</a></div>
-    <div><h4>Legal</h4><a href="#">Terms of use</a><a href="#">Privacy policy</a><a href="#">Cookies</a><a href="#">Trade standards</a></div>
+    <div><h4>Legal</h4><a href="https://api.onsitetrades.app/terms">Terms of use</a><a href="https://api.onsitetrades.app/privacy">Privacy policy</a><a href="https://api.onsitetrades.app/support">Support</a></div>
     <div class="base"><span>© 2026 ON SITE. Registered in England and Wales.</span><span>Surbiton, Surrey</span></div>
   </div>
 </footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="./shared/icons.js?v=12051405"></script>
-<script src="./shared/store.js?v=12051405"></script>
+<script src="./shared/icons.js?v=12061535"></script>
+<script src="./shared/store.js?v=12061535"></script>
 <script>
 /* tracked campaign links: onsitetrades.app/?src=code counts a scan and carries the code into sign-up */
-(function () { const src = (new URLSearchParams(location.search).get('src') || '').replace(/[^a-z0-9-]/gi, '').slice(0, 30); if (!src) return; try { if (!sessionStorage.getItem('os-src-' + src)) { ONSITE.trackLink(src, 'scans'); sessionStorage.setItem('os-src-' + src, '1'); } } catch (e) {} document.querySelectorAll('[data-join]').forEach((a) => { a.href += '&src=' + src; }); })();
+(function () { const src = (new URLSearchParams(location.search).get('src') || '').replace(/[^a-z0-9-]/gi, '').slice(0, 30); if (!src) return; try { if (!sessionStorage.getItem('os-src-' + src)) { ONSITE.trackLink(src, 'scans'); sessionStorage.setItem('os-src-' + src, '1'); } } catch (e) {} })();
+/* early access: the sign-up card saves to the ON SITE API, where HQ reads the list */
+(function () {
+  const API = 'https://api.onsitetrades.app/api/early-access';
+  const $ = (id) => document.getElementById(id);
+  const q = new URLSearchParams(location.search);
+  const src = (q.get('src') || '').replace(/[^a-z0-9-]/gi, '').slice(0, 30).toLowerCase();
+  const card = $('signup'), ask = $('suAsk'), done = $('suDone'), form = $('suForm'), err = $('suErr'), go = $('suGo');
+  const picks = Array.from(card.querySelectorAll('[data-pick]'));
+  let side = 'customer', busy = false;
+
+  function setSide(next) {
+    side = next === 'trade' ? 'trade' : 'customer';
+    picks.forEach((b) => { const on = b.dataset.pick === side; b.setAttribute('aria-checked', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; });
+    card.querySelectorAll('[data-for]').forEach((el) => { el.hidden = el.dataset.for !== side; });
+    $('suFine').firstChild.textContent = side === 'trade'
+      ? "We'll only use your details to tell you when ON SITE opens, by email, or by text if you leave a mobile. You can leave the list at any time. "
+      : "We'll only use your details to tell you when ON SITE opens. You can leave the list at any time. ";
+    clear();
+  }
+  function clear() { err.hidden = true; err.textContent = ''; form.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid')); }
+  function fail(text, field) {
+    err.textContent = text; err.hidden = false;
+    const el = field && form.elements[field];
+    if (el) { el.setAttribute('aria-invalid', 'true'); el.focus(); }
+    return false;
+  }
+  function showAsk() { done.hidden = true; ask.hidden = false; }
+  function showDone(dupe, email) {
+    $('suDoneTitle').textContent = dupe ? "You're already on the list" : "You're on the list";
+    const p = $('suDoneText'); p.textContent = '';
+    if (dupe) { const b = document.createElement('b'); b.textContent = email; p.append(b, ' is already signed up' + (side === 'trade' ? ' as a trade' : '') + ". We'll email you the day ON SITE is out."); }
+    else { const b = document.createElement('b'); b.textContent = email; p.append("We'll email ", b, ' the day ON SITE is out.'); }
+    $('suDoneAsk').textContent = side === 'trade' ? 'Know other trades who would want in? Send them this page.' : 'Know a good trade, or someone with a job to do? Send them this page.';
+    $('suShare').textContent = 'Share ON SITE';
+    ask.hidden = true; done.hidden = false; done.focus({ preventScroll: true });
+    card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+
+  picks.forEach((b, i) => {
+    b.addEventListener('click', () => setSide(b.dataset.pick));
+    b.addEventListener('keydown', (e) => {
+      if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+      e.preventDefault(); const to = picks[(i + 1) % picks.length]; setSide(to.dataset.pick); to.focus();
+    });
+  });
+  form.querySelectorAll('select').forEach((el) => el.addEventListener('change', () => el.classList.toggle('empty', !el.value)));
+  form.addEventListener('input', (e) => { if (e.target.hasAttribute('aria-invalid')) clear(); });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (busy) return;
+    clear();
+    const v = (n) => form.elements[n].value.replace(/\s+/g, ' ').trim();
+    const name = v('name'), email = v('email'), area = v('area');
+    if (name.length < 2) return fail('Enter your name.', 'name');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return fail('Enter a valid email address.', 'email');
+    if (side === 'trade' && !v('trade')) return fail('Choose your trade.', 'trade');
+    if (area.length < 2) return fail('Enter your postcode or town.', 'area');
+    const body = { kind: side, name, email, area, src, website: v('website') };
+    if (side === 'trade') { body.phone = v('phone'); body.trade = v('trade'); } else body.customerKind = v('customerKind');
+    busy = true; go.disabled = true; go.textContent = 'Saving';
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 15000);
+    try {
+      const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: stop.signal });
+      const j = await r.json().catch(() => ({}));
+      if (r.status === 201) { form.reset(); form.querySelectorAll('select').forEach((el) => el.classList.add('empty')); showDone(false, email); }
+      else if (r.status === 409) showDone(true, email);
+      else if (r.status === 400) fail(j.error || 'Check your details and try again.', /mobile/i.test(j.error || '') ? 'phone' : '');
+      else if (r.status === 429) fail(j.error || 'Too many sign-ups from this connection. Wait a few minutes and try again.');
+      else fail('We could not save your details just now, so you are not on the list yet. Try again in a minute.');
+    } catch (x) {
+      fail('We could not reach ON SITE, so your details were not sent. Check your connection and try again.');
+    } finally {
+      clearTimeout(timer); busy = false; go.disabled = false; go.textContent = 'Join early access';
+    }
+  });
+
+  $('suAgain').addEventListener('click', () => { showAsk(); form.elements.name.focus(); });
+  $('suShare').addEventListener('click', async () => {
+    const link = 'https://onsitetrades.app/' + (src ? '?src=' + src : '');
+    const b = $('suShare');
+    try {
+      if (navigator.share) await navigator.share({ title: 'ON SITE', text: 'ON SITE: find your trade, build your team. Get early access.', url: link });
+      else { await navigator.clipboard.writeText(link); b.textContent = 'Link copied'; }
+    } catch (x) { if (x && x.name !== 'AbortError') b.textContent = 'onsitetrades.app'; }
+  });
+
+  /* every "post a job" and "join as a trade" link on the page opens the card on the right side */
+  document.querySelectorAll('a[data-side]').forEach((a) => a.addEventListener('click', (e) => {
+    e.preventDefault();
+    if (a.dataset.side) setSide(a.dataset.side);
+    showAsk();
+    card.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+    form.elements.name.focus({ preventScroll: true });
+  }));
+
+  setSide(q.get('side') === 'trade' ? 'trade' : 'customer');
+})();
 (function () {
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
@@ -667,7 +832,6 @@ footer .base{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-
     const on = s.traders.filter((t) => t.online && t.status === 'verified').length;
     const start = new Date(); start.setHours(0, 0, 0, 0);
     const today = s.jobs.filter((j) => j.postedAt >= start.getTime()).length;
-    $('#heroLive').innerHTML = '<b>' + on + '</b> verified trades are on the map near Surbiton right now.';
     $('#mapLive').innerHTML = '<b>' + on + '</b> trades available and <b>' + today + '</b> jobs posted today across the launch area.';
     $('#miniCount').textContent = on;
   }
