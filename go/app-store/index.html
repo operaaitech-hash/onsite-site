@@ -6,8 +6,8 @@
 <script>
 (function(){
   var q=new URLSearchParams(location.search), src=(q.get('src')||'direct').replace(/[^a-z0-9-]/gi,'').slice(0,30).toLowerCase();
-  var live=false;
-  var url=live ? "/get/" + '&ct=web_g_' + src : "/get/" + '?src=g-' + src;
+  var android=/android/i.test(navigator.userAgent);
+  var url=android ? "/get/?src=g-" + src : "https://apps.apple.com/gb/app/onsite-tradespeople-near-you/id6840703434?ct=web_g_" + src + "&mt=8";
   try{ localStorage.setItem('os_src', src); }catch(e){}
   document.addEventListener('DOMContentLoaded',function(){ var a=document.getElementById('l'); if(a) a.href=url; });
   setTimeout(function(){ location.replace(url); }, 60);

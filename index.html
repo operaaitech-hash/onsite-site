@@ -31,7 +31,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="./shared/brand.css?v=12072222">
+<link rel="stylesheet" href="./shared/brand.css?v=12072303">
 <style>
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -119,6 +119,9 @@ p{margin:0}
 .signup .go[disabled]{opacity:.6;cursor:default;transform:none}
 .signup .fine{font-size:12.5px;line-height:1.5;color:var(--muted)}
 .signup .fine a{color:var(--text-2)}
+.signup a.go{display:grid;place-items:center;margin-top:18px;text-decoration:none}
+#suList{margin-top:16px;padding-top:2px;border-top:1px solid var(--line)}
+#suList .sub{margin-top:14px}
 .signup .su-done{display:flex;flex-direction:column;align-items:center;text-align:center;padding:18px 0 4px}
 .signup .tick{width:52px;height:52px;border-radius:50%;background:var(--hi);display:grid;place-items:center;margin-bottom:20px}
 .signup .su-done p{margin-top:12px;font-size:15.5px;line-height:1.55;color:var(--text-2)}
@@ -402,7 +405,7 @@ footer .base{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-
       <a href="/guides/">Guides</a>
       <a href="#faq">Questions</a>
     </nav>
-    <a class="btn btn-hi" href="#signup" data-side>Get early access</a>
+    <a class="btn btn-hi" href="https://apps.apple.com/gb/app/onsite-tradespeople-near-you/id6840703434?ct=web_nav&amp;mt=8">Get the app</a>
   </div>
 </header>
 
@@ -419,8 +422,12 @@ footer .base{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-
     </div>
     <div class="signup rv d2" id="signup">
       <div id="suAsk">
-        <h2>Get early access</h2>
-        <p class="sub">Be first in when ON SITE opens. Join the list and we'll email you the day the app is out.</p>
+        <h2 id="suHead">Out now on iPhone</h2>
+        <p class="sub" id="suSub">Free to download. Post a job, or find work near you, today.</p>
+        <a class="go" id="suStore" href="https://apps.apple.com/gb/app/onsite-tradespeople-near-you/id6840703434?ct=web_hero&amp;mt=8">Download on the App Store</a>
+        <button class="txt" type="button" id="suDroid" aria-expanded="false" aria-controls="suList">On Android? Get told when it's out</button>
+        <div id="suList" hidden>
+        <p class="sub" id="suListSub">ON SITE is coming to Google Play. Leave your details and we'll email you the day it's out.</p>
         <div class="seg" role="radiogroup" aria-label="Which are you?">
           <button type="button" role="radio" aria-checked="true" data-pick="customer">I need a trade</button>
           <button type="button" role="radio" aria-checked="false" tabindex="-1" data-pick="trade">I'm a trade</button>
@@ -436,9 +443,10 @@ footer .base{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-
           </div>
           <div class="hp" aria-hidden="true"><label for="suWeb">Website</label><input id="suWeb" name="website" tabindex="-1" autocomplete="off"></div>
           <p class="err" id="suErr" role="alert" hidden></p>
-          <button class="go" type="submit" id="suGo">Join early access</button>
-          <p class="fine" id="suFine">We'll only use your details to tell you when ON SITE opens. You can leave the list at any time. <a href="https://api.onsitetrades.app/privacy" target="_blank" rel="noopener">Privacy</a></p>
+          <button class="go" type="submit" id="suGo">Tell me when it's on Android</button>
+          <p class="fine" id="suFine">We'll only use your details to tell you when ON SITE is on Android. You can leave the list at any time. <a href="https://api.onsitetrades.app/privacy" target="_blank" rel="noopener">Privacy</a></p>
         </form>
+        </div>
       </div>
       <div class="su-done" id="suDone" tabindex="-1" hidden>
         <div class="tick"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0B0B0B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5 10 18l9.5-11"/></svg></div>
@@ -601,7 +609,7 @@ footer .base{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-
     <h2 class="display rv">Every job, at home or on site.</h2>
     <div class="rows">
       <div class="rowi rv"><h3>Homeowners</h3><p>From a blocked sink to a new kitchen. Post it once, hear from trades who are local, insured and checked, and pick the one you like.</p><a href="#signup" data-side="customer">Post a job <span data-i="next" data-s="16"></span></a></div>
-      <div class="rowi rv"><h3>Landlords</h3><p>Gas safety certificates, EICRs, a lock change between tenants. Keep every job, quote and invoice for each property in one account.</p><a href="#signup" data-side="customer">Get early access <span data-i="next" data-s="16"></span></a></div>
+      <div class="rowi rv"><h3>Landlords</h3><p>Gas safety certificates, EICRs, a lock change between tenants. Keep every job, quote and invoice for each property in one account.</p><a href="#signup" data-side="customer">Get the app <span data-i="next" data-s="16"></span></a></div>
       <div class="rowi rv"><h3>Letting agents and property managers</h3><p>Raise jobs for any address on your books, let tenants share photos, and see who's booked and when without chasing anyone on the phone.</p><a href="#faq">How it works for teams <span data-i="next" data-s="16"></span></a></div>
       <div class="rowi rv"><h3>Builders and contractors</h3><p>Short a labourer on Monday, or need second fix sparks for three days? Post the start date, the day rate and how long, and trades nearby apply.</p><a href="#signup" data-side="trade">Post day-rate work <span data-i="next" data-s="16"></span></a></div>
     </div>
@@ -675,10 +683,10 @@ footer .base{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-
   <div class="ground" data-par="0.15"></div>
   <div class="wrap">
         <h2 class="display rv">Good trades. Close by.</h2>
-    <p class="lede rv d1">Join the list and we'll email you the day the app is out. It's free to join, whether you need a job done or you do the work.</p>
+    <p class="lede rv d1">ON SITE is out now on iPhone and free to download, whether you need a job done or you do the work. Android is next.</p>
     <div class="hero-actions rv d2">
-      <a class="btn btn-hi" href="#signup" data-side="customer">I need a trade</a>
-      <a class="btn btn-line" href="#signup" data-side="trade">I'm a trade</a>
+      <a class="btn btn-hi" href="https://apps.apple.com/gb/app/onsite-tradespeople-near-you/id6840703434?ct=web_closer&amp;mt=8">Download on the App Store</a>
+      <a class="btn btn-line" href="#signup" data-side data-droid>On Android?</a>
     </div>
   </div>
 </section>
@@ -700,8 +708,8 @@ footer .base{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-
 </footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="./shared/icons.js?v=12072222"></script>
-<script src="./shared/store.js?v=12072222"></script>
+<script src="./shared/icons.js?v=12072303"></script>
+<script src="./shared/store.js?v=12072303"></script>
 <script>
 /* tracked campaign links: onsitetrades.app/?src=code counts a scan and carries the code into sign-up */
 (function () { const src = (new URLSearchParams(location.search).get('src') || '').replace(/[^a-z0-9-]/gi, '').slice(0, 30); if (!src) return; try { if (!sessionStorage.getItem('os-src-' + src)) { ONSITE.trackLink(src, 'scans'); sessionStorage.setItem('os-src-' + src, '1'); } } catch (e) {} })();
@@ -720,8 +728,8 @@ footer .base{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-
     picks.forEach((b) => { const on = b.dataset.pick === side; b.setAttribute('aria-checked', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; });
     card.querySelectorAll('[data-for]').forEach((el) => { el.hidden = el.dataset.for !== side; });
     $('suFine').firstChild.textContent = side === 'trade'
-      ? "We'll only use your details to tell you when ON SITE opens, by email, or by text if you leave a mobile. You can leave the list at any time. "
-      : "We'll only use your details to tell you when ON SITE opens. You can leave the list at any time. ";
+      ? "We'll only use your details to tell you when ON SITE is on Android, by email, or by text if you leave a mobile. You can leave the list at any time. "
+      : "We'll only use your details to tell you when ON SITE is on Android. You can leave the list at any time. ";
     clear();
   }
   function clear() { err.hidden = true; err.textContent = ''; form.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid')); }
@@ -735,8 +743,8 @@ footer .base{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-
   function showDone(dupe, email) {
     $('suDoneTitle').textContent = dupe ? "You're already on the list" : "You're on the list";
     const p = $('suDoneText'); p.textContent = '';
-    if (dupe) { const b = document.createElement('b'); b.textContent = email; p.append(b, ' is already signed up' + (side === 'trade' ? ' as a trade' : '') + ". We'll email you the day ON SITE is out."); }
-    else { const b = document.createElement('b'); b.textContent = email; p.append("We'll email ", b, ' the day ON SITE is out.'); }
+    if (dupe) { const b = document.createElement('b'); b.textContent = email; p.append(b, ' is already signed up' + (side === 'trade' ? ' as a trade' : '') + ". We'll email you the day ON SITE is on Google Play."); }
+    else { const b = document.createElement('b'); b.textContent = email; p.append("We'll email ", b, ' the day ON SITE is on Google Play.'); }
     $('suDoneAsk').textContent = side === 'trade' ? 'Know other trades who would want in? Send them this page.' : 'Know a good trade, or someone with a job to do? Send them this page.';
     $('suShare').textContent = 'Share ON SITE';
     ask.hidden = true; done.hidden = false; done.focus({ preventScroll: true });
@@ -778,7 +786,7 @@ footer .base{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-
     } catch (x) {
       fail('We could not reach ON SITE, so your details were not sent. Check your connection and try again.');
     } finally {
-      clearTimeout(timer); busy = false; go.disabled = false; go.textContent = 'Join early access';
+      clearTimeout(timer); busy = false; go.disabled = false; go.textContent = "Tell me when it's on Android";
     }
   });
 
@@ -787,18 +795,33 @@ footer .base{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-
     const link = 'https://onsitetrades.app/' + (src ? '?src=' + src : '');
     const b = $('suShare');
     try {
-      if (navigator.share) await navigator.share({ title: 'ON SITE', text: 'ON SITE: find your trade, build your team. Get early access.', url: link });
+      if (navigator.share) await navigator.share({ title: 'ON SITE', text: 'ON SITE: find your trade, build your team. Free on the App Store.', url: link });
       else { await navigator.clipboard.writeText(link); b.textContent = 'Link copied'; }
     } catch (x) { if (x && x.name !== 'AbortError') b.textContent = 'onsitetrades.app'; }
   });
+
+  /* the app is on the App Store; Android phones get the list for when it reaches Google Play */
+  const list = $('suList'), droid = $('suDroid');
+  const android = /android/i.test(navigator.userAgent);
+  function openList() { list.hidden = false; droid.hidden = true; droid.setAttribute('aria-expanded', 'true'); }
+  droid.addEventListener('click', () => { openList(); form.elements.name.focus(); });
+  if (android) {
+    $('suStore').hidden = true;
+    $('suHead').textContent = 'Coming to Android';
+    $('suSub').textContent = "ON SITE is out on iPhone and coming to Google Play. Leave your details and we'll email you the day it's out.";
+    $('suListSub').hidden = true;
+    openList();
+    document.querySelectorAll('a[href*="apps.apple.com"]').forEach((a) => { a.href = '#signup'; a.dataset.side = ''; a.dataset.droid = ''; });
+  }
 
   /* every "post a job" and "join as a trade" link on the page opens the card on the right side */
   document.querySelectorAll('a[data-side]').forEach((a) => a.addEventListener('click', (e) => {
     e.preventDefault();
     if (a.dataset.side) setSide(a.dataset.side);
     showAsk();
+    if (android || 'droid' in a.dataset) openList();
     card.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
-    form.elements.name.focus({ preventScroll: true });
+    if (!list.hidden) form.elements.name.focus({ preventScroll: true });
   }));
 
   setSide(q.get('side') === 'trade' ? 'trade' : 'customer');
