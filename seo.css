@@ -34,6 +34,7 @@ footer a{display:block;color:var(--text-2);text-decoration:none;font-size:14px;m
 footer a:hover{color:var(--text)}
 footer .first p{color:var(--text-2);font-size:14px;max-width:24em;margin-top:18px}
 footer .base{grid-column:1/-1;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:20px;margin-top:12px;color:var(--muted);font-size:13px}
+footer .base a{display:inline;margin:0;color:inherit;font-size:inherit;text-decoration:underline;text-underline-offset:2px}
 @media (max-width:900px){footer .wrap{grid-template-columns:1fr 1fr}footer .first{grid-column:1/-1}}
 
 /* article */
