@@ -1,0 +1,28 @@
+# ON SITE
+
+> ON SITE: Tradespeople near you. A local trade network for the UK. Homeowners and landlords post a job free and hear from checked local trades; trades see jobs near them on a live map, apply with no lead fees, and post a day or an hour of work for other trades. Surbiton, Surrey, opening across Kingston, Elmbridge, Richmond and Wimbledon.
+
+## Pages
+- [Home](https://onsitetrades.app/): what ON SITE is, how it works, the live map, how trades are checked, questions and the early-access list
+- [Get ON SITE](https://onsitetrades.app/get/): join the early-access list
+- [Guides](https://onsitetrades.app/guides/): every guide, comparison, feature and scenario page
+- [About Oliver Hammond](https://onsitetrades.app/about/oliver-hammond/): who writes the guides
+
+## Guides
+- [How Much Does a Plumber Cost Per Hour in the UK? 2026 Rates, Call-Outs and London](https://onsitetrades.app/guides/how-much-does-a-plumber-cost-per-hour-uk/): Plumbers charge £40 to £60 an hour in 2026, £320 to £480 a day and £75 to £150 an hour for emergencies. What drives the price and what to ask first.
+- [How to Check a Tradesperson Is Legit: Gas Safe, Electrical Schemes, Companies House and Insurance](https://onsitetrades.app/guides/how-to-check-a-tradesperson-is-legit/): Five free checks before a tradesperson starts: the Gas Safe register, the electrical competent person register, Companies House, insurance and references.
+- [Labourer Day Rate in London 2026: What to Pay, and What a Good One Is Worth](https://onsitetrades.app/guides/labourer-day-rate-london/): A London labourer costs £150 to £250 a day in 2026: £150 to £180 with a CSCS green card, more with tickets or as a foreman. Agency, direct and CIS explained.
+
+## Comparisons
+- [ON SITE vs Checkatrade: Who Pays, Who Is Checked, and Which to Use](https://onsitetrades.app/compare/on-site-vs-checkatrade/): ON SITE and Checkatrade compared for homeowners and trades: membership from £30 a month plus lead fees against free posting and applying, and what each checks.
+- [ON SITE vs MyBuilder: Shortlist Fees, Free Applying, and Which Suits You](https://onsitetrades.app/compare/on-site-vs-mybuilder/): A fair comparison of MyBuilder, where trades pay a shortlist fee from £7 plus VAT per job win or lose, and ON SITE, where posting and applying are free.
+
+## Features
+- [How We Check Trades Before They Appear on ON SITE](https://onsitetrades.app/features/how-we-check-trades/): Every trade on ON SITE gives photo ID, a selfie, proof of address and £5 million public liability cover before going live, plus the cards their trade needs.
+- [Post a Job Free, Hear From Checked Trades, Pay Nobody for the Introduction](https://onsitetrades.app/features/post-a-job-free-no-lead-fees/): How posting a job on ON SITE works, from photos and budget band to quotes in one thread and booking, and why neither side pays a lead fee.
+- [The Live Map: See Which Trades Are Free Near You Right Now](https://onsitetrades.app/features/live-map-of-trades-and-jobs/): How the ON SITE live map works for homeowners and trades: who is available nearby, open jobs with a radius, and why nobody's exact location is ever shown.
+
+## Legal
+- [Terms of use](https://api.onsitetrades.app/terms)
+- [Privacy policy](https://api.onsitetrades.app/privacy)
+- [Support](https://api.onsitetrades.app/support)

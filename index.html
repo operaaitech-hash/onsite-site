@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
-<meta name="robots" content="noindex, nofollow">
 <title>ON SITE | Good trades. Close by.</title>
 <link rel="canonical" href="https://onsitetrades.app/">
 <link rel="apple-touch-icon" href="https://onsitetrades.app/assets/apple-touch-icon.png">
@@ -32,7 +31,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="./shared/brand.css?v=12061541">
+<link rel="stylesheet" href="./shared/brand.css?v=12072222">
 <style>
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -366,7 +365,7 @@ p{margin:0}
 
 /* footer */
 footer{border-top:1px solid var(--line);padding-block:56px calc(40px + env(safe-area-inset-bottom,0px));font-size:14px;color:var(--muted)}
-footer .wrap{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:36px}
+footer .wrap{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr 1fr;gap:32px}
 footer h4{font:500 13px/1 var(--body);color:var(--text-2);margin:6px 0 16px}
 footer a{display:block;text-decoration:none;margin-bottom:10px;transition:color .3s}
 footer a:hover{color:var(--text)}
@@ -400,6 +399,7 @@ footer .base{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-
       <a href="#how">How it works</a>
       <a href="#map">Live map</a>
       <a href="#trades">For trades</a>
+      <a href="/guides/">Guides</a>
       <a href="#faq">Questions</a>
     </nav>
     <a class="btn btn-hi" href="#signup" data-side>Get early access</a>
@@ -664,6 +664,7 @@ footer .base{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-
       <details><summary>Can letting agents use it for a whole portfolio?<span class="x" data-i="plus"></span></summary><p>Yes. Add each property once, raise jobs against the address and give your team access to the same account. Every quote and completed job stays on record.</p></details>
       <details><summary>How do I pay the trade?<span class="x" data-i="plus"></span></summary><p>Through the app when you book. ON SITE holds the money until you confirm the job is done, then pays the trade. If more work turns up, the trade asks in the app and nothing is added until you approve it. Every payment has a receipt.</p></details>
       <details><summary>Can people see where I am?<span class="x" data-i="plus"></span></summary><p>No. Trades appear in an approximate area of about 0.2 miles, never their exact spot, and job addresses are only shared with the trade who's booked. Trades choose when they're available and it switches off on its own.</p></details>
+      <details><summary>What does a plumber or an electrician cost?<span class="x" data-i="plus"></span></summary><p>Our <a href="/guides/">guides</a> set out the 2026 rates from published cost guides: <a href="/guides/how-much-does-a-plumber-cost-per-hour-uk/">what a plumber charges per hour</a>, <a href="/guides/labourer-day-rate-london/">a labourer's day rate in London</a>, and <a href="/guides/how-to-check-a-tradesperson-is-legit/">how to check a tradesperson is legit</a> before they start.</p></details>
       <details><summary>What is My Team?<span class="x" data-i="plus"></span></summary><p>The trades you've worked with and trust. Book them again in a tap, see who's free tomorrow, or send a job to your team first before it goes out to everyone nearby.</p></details>
     </div>
   </div>
@@ -691,6 +692,7 @@ footer .base{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-
       <p style="max-width:24em">Find your trade. Build your team. The local trade network for homeowners, landlords and trades.</p>
     </div>
     <div><h4>Use it</h4><a href="#how">How it works</a><a href="#map">Live map</a><a href="#trades">For trades</a><a href="#who">Landlords and agents</a></div>
+    <div><h4>Read</h4><a href="/guides/">Guides</a><a href="/guides/#compare">Comparisons</a><a href="/guides/#features">Features</a><a href="/about/oliver-hammond/">About the author</a></div>
     <div><h4>Company</h4><a href="#verify">How we check trades</a><a href="#faq">Questions</a><a href="mailto:hello@onsitetrades.app">hello@onsitetrades.app</a></div>
     <div><h4>Legal</h4><a href="https://api.onsitetrades.app/terms">Terms of use</a><a href="https://api.onsitetrades.app/privacy">Privacy policy</a><a href="https://api.onsitetrades.app/support">Support</a></div>
     <div class="base"><span>© 2026 ON SITE. Registered in England and Wales.</span><span>Surbiton, Surrey</span></div>
@@ -698,8 +700,8 @@ footer .base{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-
 </footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="./shared/icons.js?v=12061541"></script>
-<script src="./shared/store.js?v=12061541"></script>
+<script src="./shared/icons.js?v=12072222"></script>
+<script src="./shared/store.js?v=12072222"></script>
 <script>
 /* tracked campaign links: onsitetrades.app/?src=code counts a scan and carries the code into sign-up */
 (function () { const src = (new URLSearchParams(location.search).get('src') || '').replace(/[^a-z0-9-]/gi, '').slice(0, 30); if (!src) return; try { if (!sessionStorage.getItem('os-src-' + src)) { ONSITE.trackLink(src, 'scans'); sessionStorage.setItem('os-src-' + src, '1'); } } catch (e) {} })();
