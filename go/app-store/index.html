@@ -6,11 +6,11 @@
 <script>
 (function(){
   var q=new URLSearchParams(location.search), src=(q.get('src')||'direct').replace(/[^a-z0-9-]/gi,'').slice(0,30).toLowerCase();
-  var android=/android/i.test(navigator.userAgent);
-  var url=android ? "/get/?src=g-" + src : "https://apps.apple.com/gb/app/onsite-tradespeople-near-you/id6840703434?ct=web_g_" + src + "&mt=8";
+  var live=true;
+  var url=live ? "https://apps.apple.com/app/apple-store/id6840703434?mt=8&pt=128595248" + '&ct=web_g_' + src : "https://apps.apple.com/app/apple-store/id6840703434?mt=8&pt=128595248" + '?src=g-' + src;
   try{ localStorage.setItem('os_src', src); }catch(e){}
   document.addEventListener('DOMContentLoaded',function(){ var a=document.getElementById('l'); if(a) a.href=url; });
   setTimeout(function(){ location.replace(url); }, 60);
 })();
 </script></head>
-<body><div><img src="/assets/os-mark-yellow.svg" alt=""><p>Opening ON SITE. <a id="l" href="/get/">Continue</a> if nothing happens.</p></div></body></html>
+<body><div><img src="/assets/os-mark-yellow.svg" alt=""><p>Opening ON SITE. <a id="l" href="https://apps.apple.com/app/apple-store/id6840703434?mt=8&pt=128595248">Continue</a> if nothing happens.</p></div></body></html>
