@@ -31,7 +31,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="./shared/brand.css?v=12072303">
+<link rel="stylesheet" href="./shared/brand.css?v=12072308">
 <style>
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -67,6 +67,7 @@ p{margin:0}
 .btn-line{background:transparent;color:var(--text);border:1px solid var(--line-2)}
 .btn-line:hover{border-color:rgba(242,239,232,.35)}
 .nav .btn{height:40px;padding:0 18px;font-size:14px}
+.stores{display:flex;align-items:center;gap:10px;margin-left:auto}.store{position:relative;display:block;line-height:0;border-radius:8px;transition:transform .4s var(--spring,ease),opacity .3s}.store img{height:40px;width:auto;display:block}a.store:hover{transform:translateY(-1px)}.store.soon img{opacity:.72}.store.soon small{position:absolute;left:0;right:0;top:calc(100% + 3px);text-align:center;font:600 10px/1 var(--body,Inter,system-ui,sans-serif);letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#8a8a84);white-space:nowrap}@media (max-width:360px){.store.soon{display:none}}
 .menu-btn{display:none;margin-left:auto;background:none;border:0;color:var(--text);width:44px;height:44px;padding:10px;cursor:pointer}
 @media (max-width:900px){.nav nav{display:none}.nav .btn{margin-left:auto}}
 
@@ -405,7 +406,7 @@ footer .base{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-
       <a href="/guides/">Guides</a>
       <a href="#faq">Questions</a>
     </nav>
-    <a class="btn btn-hi" href="https://apps.apple.com/gb/app/onsite-tradespeople-near-you/id6840703434?ct=web_nav&amp;mt=8">Get the app</a>
+    <div class="stores"><a class="store" href="https://apps.apple.com/gb/app/onsite-tradespeople-near-you/id6840703434?ct=web_nav&amp;mt=8" aria-label="Download ON SITE on the App Store"><img src="/assets/app-store-badge.svg" alt="Download on the App Store" width="120" height="40"></a><a class="store soon" href="#signup" data-side data-droid aria-label="Google Play, coming soon. Get told when ON SITE is on Android"><img src="/assets/google-play-badge.png" alt="Get it on Google Play" width="134" height="40"><small>Coming soon</small></a></div>
   </div>
 </header>
 
@@ -708,8 +709,8 @@ footer .base{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-
 </footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="./shared/icons.js?v=12072303"></script>
-<script src="./shared/store.js?v=12072303"></script>
+<script src="./shared/icons.js?v=12072308"></script>
+<script src="./shared/store.js?v=12072308"></script>
 <script>
 /* tracked campaign links: onsitetrades.app/?src=code counts a scan and carries the code into sign-up */
 (function () { const src = (new URLSearchParams(location.search).get('src') || '').replace(/[^a-z0-9-]/gi, '').slice(0, 30); if (!src) return; try { if (!sessionStorage.getItem('os-src-' + src)) { ONSITE.trackLink(src, 'scans'); sessionStorage.setItem('os-src-' + src, '1'); } } catch (e) {} })();
@@ -811,7 +812,7 @@ footer .base{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-
     $('suSub').textContent = "ON SITE is out on iPhone and coming to Google Play. Leave your details and we'll email you the day it's out.";
     $('suListSub').hidden = true;
     openList();
-    document.querySelectorAll('a[href*="apps.apple.com"]').forEach((a) => { a.href = '#signup'; a.dataset.side = ''; a.dataset.droid = ''; });
+    document.querySelectorAll('a[href*="apps.apple.com"]:not(.store)').forEach((a) => { a.href = '#signup'; a.dataset.side = ''; a.dataset.droid = ''; });
   }
 
   /* every "post a job" and "join as a trade" link on the page opens the card on the right side */
@@ -825,6 +826,7 @@ footer .base{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-
   }));
 
   setSide(q.get('side') === 'trade' ? 'trade' : 'customer');
+  if (q.get('android')) { openList(); card.scrollIntoView({ block: 'center' }); }
 })();
 (function () {
   const $ = (s, r) => (r || document).querySelector(s);
