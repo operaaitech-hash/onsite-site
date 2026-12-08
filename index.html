@@ -31,7 +31,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="./shared/brand.css?v=12072341">
+<link rel="stylesheet" href="./shared/brand.css?v=12080110">
 <style>
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -394,6 +394,7 @@ footer .base a{display:inline;margin:0;color:inherit;font-size:inherit;text-deco
 }
 @media (max-width:360px){.pair{grid-template-columns:1fr}}
 </style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://onsitetrades.app/#organization", "name": "ON SITE", "alternateName": "ONSITE: Tradespeople near you", "legalName": "ON SITE APP LIMITED", "url": "https://onsitetrades.app/", "logo": {"@type": "ImageObject", "url": "https://onsitetrades.app/assets/apple-touch-icon.png", "width": 180, "height": 180}, "description": "ON SITE is a free app for finding local trades and day-rate help: post any job, big or small, verified local trades apply, and you choose who does it. No lead fees.", "areaServed": {"@type": "Country", "name": "United Kingdom"}, "identifier": {"@type": "PropertyValue", "name": "Companies House number", "value": "17610981"}, "founder": {"@type": "Person", "@id": "https://onsitetrades.app/about/oliver-hammond/#person", "name": "Oliver Hammond", "url": "https://onsitetrades.app/about/oliver-hammond/", "sameAs": ["https://www.linkedin.com/in/oliverhammondopera"]}, "sameAs": ["https://apps.apple.com/gb/app/onsite-tradespeople-near-you/id6840703434", "https://find-and-update.company-information.service.gov.uk/company/17610981"]}, {"@type": "WebSite", "@id": "https://onsitetrades.app/#website", "url": "https://onsitetrades.app/", "name": "ON SITE", "publisher": {"@id": "https://onsitetrades.app/#organization"}, "inLanguage": "en-GB"}, {"@type": "MobileApplication", "@id": "https://onsitetrades.app/#app", "name": "ONSITE: Tradespeople near you", "operatingSystem": "iOS", "applicationCategory": "BusinessApplication", "url": "https://onsitetrades.app/", "installUrl": "https://apps.apple.com/gb/app/onsite-tradespeople-near-you/id6840703434", "downloadUrl": "https://apps.apple.com/gb/app/onsite-tradespeople-near-you/id6840703434", "description": "Post a job or find a hand on site for a few days. Verified local trades apply and you choose who does it. Free to join, with no lead fees.", "image": "https://onsitetrades.app/assets/apple-touch-icon.png", "publisher": {"@id": "https://onsitetrades.app/#organization"}, "countriesSupported": "GB", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "GBP"}}]}</script>
 </head>
 <body>
 
@@ -710,8 +711,8 @@ footer .base a{display:inline;margin:0;color:inherit;font-size:inherit;text-deco
 </footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="./shared/icons.js?v=12072341"></script>
-<script src="./shared/store.js?v=12072341"></script>
+<script src="./shared/icons.js?v=12080110"></script>
+<script src="./shared/store.js?v=12080110"></script>
 <script>
 /* tracked campaign links: onsitetrades.app/?src=code counts a scan and carries the code into sign-up */
 (function () { const src = (new URLSearchParams(location.search).get('src') || '').replace(/[^a-z0-9-]/gi, '').slice(0, 30); if (!src) return; try { if (!sessionStorage.getItem('os-src-' + src)) { ONSITE.trackLink(src, 'scans'); sessionStorage.setItem('os-src-' + src, '1'); } } catch (e) {} })();
