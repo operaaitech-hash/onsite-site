@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A job on ON SITE</title>
+<meta name="description" content="Someone shared a job on ON SITE with you. Open it in the app to see the details and apply. Free to join, no lead fees.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="https://onsitetrades.app/assets/apple-touch-icon.png">
+<meta name="theme-color" content="#0B0B0B">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ON SITE">
+<meta property="og:title" content="A job on ON SITE">
+<meta property="og:description" content="Open it in the ON SITE app to see the details and apply. Free to join, no lead fees.">
+<meta property="og:image" content="https://onsitetrades.app/assets/share/onsite-app-v1.jpg">
+<meta property="og:image:width" content="1800">
+<meta property="og:image:height" content="945">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="apple-itunes-app" content="app-id=6840703434">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/shared/brand.css">
+<style>
+html,body{background:var(--ink)}
+body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;color:var(--text);font-family:var(--body);margin:0}
+.top{display:flex;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 28px) 20px 0}
+.top img{height:54px;width:auto}
+main{flex:1;display:grid;place-items:center;padding:32px 20px;box-sizing:border-box;width:100%}
+.card{box-sizing:border-box;width:100%;max-width:420px;background:var(--panel);border:1px solid var(--line-2);border-radius:26px;padding:30px 26px 26px;text-align:center}
+.ref[hidden]{display:none}
+.ref{display:inline-block;font:700 13px/1 var(--body);letter-spacing:.06em;color:var(--hi-ink);background:var(--hi);border-radius:999px;padding:8px 14px}
+h1{font-family:var(--display);font-weight:800;text-transform:uppercase;font-size:30px;line-height:1.02;letter-spacing:-.01em;margin:18px 0 0}
+p{margin:12px 0 0;font-size:15.5px;line-height:1.55;color:var(--text-2)}
+.open{display:grid;place-items:center;height:54px;margin-top:24px;border-radius:999px;background:var(--hi);color:var(--hi-ink);font:700 16px/1 var(--body);text-decoration:none}
+.or{margin-top:22px;font-size:13px;color:var(--muted)}
+.stores{display:flex;justify-content:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+.stores a,.stores span{position:relative;display:block;line-height:0}
+.stores img{height:44px;width:auto}
+.stores .soon img{opacity:.72}
+.stores .soon small{position:absolute;left:0;right:0;top:calc(100% + 4px);font:600 10px/1 var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);line-height:1}
+.fine{margin-top:34px;font-size:12.5px;color:var(--muted)}
+.fine a{color:var(--text-2)}
+footer{padding:0 20px calc(env(safe-area-inset-bottom,0px) + 22px);text-align:center;font-size:12px;color:var(--muted)}
+footer a{color:var(--text-2)}
+</style>
+</head>
+<body class="os-grain">
+<div class="top"><a href="/" aria-label="ON SITE home"><img src="/assets/os-lockup.svg" alt="ON SITE"></a></div>
+<main>
+  <div class="card">
+    <span class="ref" id="ref" hidden></span>
+    <h1>Someone shared a job with you</h1>
+    <p>It is on ON SITE, the app for local trades. Open it in the app to see the details and apply. Applying is free and there are no lead fees.</p>
+    <a class="open" id="open" href="onsite://job">Open the job in ON SITE</a>
+    <div class="or">Not got the app yet? It is free.</div>
+    <div class="stores">
+      <a href="https://apps.apple.com/gb/app/onsite-tradespeople-near-you/id6840703434?ct=web_job&amp;mt=8" aria-label="Download ON SITE on the App Store"><img src="/assets/app-store-badge.svg" alt="Download on the App Store" width="120" height="40"></a>
+      <span class="soon" aria-label="Google Play, coming soon"><img src="/assets/google-play-badge.png" alt="Get it on Google Play" width="134" height="40"><small>Coming soon</small></span>
+    </div>
+    <div class="fine" id="tip">Once the app is installed, come back to this link and tap Open the job, or enter the job number in the app under Have a job number?</div>
+  </div>
+</main>
+<footer>&copy; 2026 ON SITE APP LIMITED &middot; <a href="https://api.onsitetrades.app/privacy">Privacy</a></footer>
+<script>
+(function () {
+  /* Only the job number is read from the link. Job details live in the app, never on this page. */
+  var raw = new URLSearchParams(location.search).get('ref') || '';
+  var digits = raw.replace(/\D/g, '').slice(0, 9);
+  if (!digits) return;
+  var ref = 'OS-' + digits, deep = 'onsite://job/' + ref;
+  var tag = document.getElementById('ref'); tag.textContent = 'Job ' + ref; tag.hidden = false;
+  document.getElementById('open').href = deep;
+  document.getElementById('tip').textContent = 'Once the app is installed, come back to this link and tap Open the job, or enter ' + ref + ' in the app under Have a job number?';
+  /* No automatic jump to the app: on an iPhone without it, Safari would show an error instead of this page. */
+})();
+</script>
+</body>
+</html>
