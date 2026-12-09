@@ -9,6 +9,8 @@
 - [About Oliver Hammond](https://onsitetrades.app/about/oliver-hammond/): who writes the guides
 
 ## Guides
+- [Electrician Day Rate UK 2026: What You Pay Per Day, Per Hour and for Common Jobs](https://onsitetrades.app/guides/electrician-day-rate-uk/): UK electricians charge £300 to £500 a day in 2026, about £400 typical, £40 to £70 an hour. What common jobs cost and which work needs a certificate.
+- [How to Find a Reliable Builder: Checks, Quotes and the Questions That Matter](https://onsitetrades.app/guides/how-to-find-a-reliable-builder/): A plain method for finding a builder you can trust: where to look, how to check them, what three written quotes tell you, how to pay, and the signs to walk away.
 - [How Much Does a Plumber Cost Per Hour in the UK? 2026 Rates, Call-Outs and London](https://onsitetrades.app/guides/how-much-does-a-plumber-cost-per-hour-uk/): Plumbers charge £40 to £60 an hour in 2026, £320 to £480 a day and £75 to £150 an hour for emergencies. What drives the price and what to ask first.
 - [How to Check a Tradesperson Is Legit: Gas Safe, Electrical Schemes, Companies House and Insurance](https://onsitetrades.app/guides/how-to-check-a-tradesperson-is-legit/): Five free checks before a tradesperson starts: the Gas Safe register, the electrical competent person register, Companies House, insurance and references.
 - [Labourer Day Rate in London 2026: What to Pay, and What a Good One Is Worth](https://onsitetrades.app/guides/labourer-day-rate-london/): A London labourer costs £150 to £250 a day in 2026: £150 to £180 with a CSCS green card, more with tickets or as a foreman. Agency, direct and CIS explained.
@@ -18,6 +20,7 @@
 - [ON SITE vs MyBuilder: Shortlist Fees, Free Applying, and Which Suits You](https://onsitetrades.app/compare/on-site-vs-mybuilder/): A fair comparison of MyBuilder, where trades pay a shortlist fee from £7 plus VAT per job win or lose, and ON SITE, where posting and applying are free.
 
 ## Features
+- [Need a Labourer Tomorrow? Post a Day of Work to Trades Nearby](https://onsitetrades.app/features/day-rate-jobs-for-trades/): Need a labourer tomorrow? Post the day on ON SITE with the start date, duration and rate, and checked labourers nearby apply the same day. Free, no fee on the rate.
 - [How We Check Trades Before They Appear on ON SITE](https://onsitetrades.app/features/how-we-check-trades/): Every trade on ON SITE gives photo ID, a selfie, proof of address and £5 million public liability cover before going live, plus the cards their trade needs.
 - [Post a Job Free, Hear From Checked Trades, Pay Nobody for the Introduction](https://onsitetrades.app/features/post-a-job-free-no-lead-fees/): How posting a job on ON SITE works, from photos and budget band to quotes in one thread and booking, and why neither side pays a lead fee.
 - [The Live Map: See Which Trades Are Free Near You Right Now](https://onsitetrades.app/features/live-map-of-trades-and-jobs/): How the ON SITE live map works for homeowners and trades: who is available nearby, open jobs with a radius, and why nobody's exact location is ever shown.
