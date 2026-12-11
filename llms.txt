@@ -27,7 +27,7 @@
 
 ## Features
 - [Need a Labourer Tomorrow? Post a Day of Work to Trades Nearby](https://onsitetrades.app/features/day-rate-jobs-for-trades/): Need a labourer tomorrow? Post the day on ON SITE with the start date, duration and rate, and checked labourers nearby apply the same day. Free, no fee on the rate.
-- [How We Check Trades Before They Appear on ON SITE](https://onsitetrades.app/features/how-we-check-trades/): Every trade on ON SITE gives photo ID, a selfie, proof of address and £5 million public liability cover before going live, plus the cards their trade needs.
+- [How We Check Trades Before They Appear on ON SITE](https://onsitetrades.app/features/how-we-check-trades/): Every trade on ON SITE gives photo ID, a selfie, proof of address and £1 million public liability cover before going live, plus the cards their trade needs.
 - [Post a Job Free, Hear From Checked Trades, Pay Nobody for the Introduction](https://onsitetrades.app/features/post-a-job-free-no-lead-fees/): How posting a job on ON SITE works, from photos and budget band to quotes in one thread and booking, and why neither side pays a lead fee.
 - [The Live Map: See Which Trades Are Free Near You Right Now](https://onsitetrades.app/features/live-map-of-trades-and-jobs/): How the ON SITE live map works for homeowners and trades: who is available nearby, open jobs with a radius, and why nobody's exact location is ever shown.
 
