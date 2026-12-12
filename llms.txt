@@ -9,6 +9,7 @@
 - [About Oliver Hammond](https://onsitetrades.app/about/oliver-hammond/): who writes the guides
 
 ## Guides
+- [Do I Need a Part P Electrician? Which Jobs Must Be Notified and Who Can Sign Them Off](https://onsitetrades.app/guides/do-i-need-a-part-p-electrician/): Which electrical jobs must be notified in England, who can self-certify them, and what happens if your electrician is not on a scheme.
 - [How to Become a Self-Employed Tradesperson in the UK: UTR, CIS, Insurance and Finding Work](https://onsitetrades.app/guides/how-to-become-a-self-employed-tradesperson-uk/): Going self-employed as a trade: HMRC and your UTR, CIS if contractors pay you, the insurance you need and the law requires, and where the first jobs come from.
 - [What Is CIS and How Does It Work? The Construction Industry Scheme in Plain Words](https://onsitetrades.app/guides/what-is-cis-and-how-does-it-work/): Under CIS a contractor deducts 20% from a registered subcontractor's labour (30% if not) and passes it to HMRC in advance. Who it covers and how to claim it back.
 - [How to Get a Quote for a Bathroom: What It Costs in 2026 and What a Good Quote Includes](https://onsitetrades.app/guides/how-to-get-a-quote-for-a-bathroom/): A new bathroom costs £5,500 to £8,000 in the UK in 2026, with fitting labour of £1,500 to £3,000. How to brief the job and compare three quotes line by line.
@@ -20,6 +21,8 @@
 - [Labourer Day Rate in London 2026: What to Pay, and What a Good One Is Worth](https://onsitetrades.app/guides/labourer-day-rate-london/): A London labourer costs £150 to £250 a day in 2026: £150 to £180 with a CSCS green card, more with tickets or as a foreman. Agency, direct and CIS explained.
 
 ## Comparisons
+- [ON SITE vs Facebook Groups: Free Recommendations, and What They Miss](https://onsitetrades.app/compare/on-site-vs-facebook-groups/): Local Facebook groups are where many people ask for a tradesperson. They are free and fast. Here is what they cannot do, and what a checked local marketplace adds.
+- [ON SITE vs TradeSlides: Two Free Trade Apps, and How They Differ](https://onsitetrades.app/compare/on-site-vs-tradeslides/): TradeSlides and ON SITE both let customers post free and trades reply free. A fair look at swiping, payments, checks, the live map and trades hiring trades.
 - [ON SITE vs Bark: Paying Per Introduction Against Paying Nothing](https://onsitetrades.app/compare/on-site-vs-bark/): On Bark professionals spend credits per lead and up to five can respond to one request. ON SITE charges nobody and keeps the job to one thread.
 - [What Happened to Rated People? Where Its Jobs Go Now, and a Free Alternative for Trades](https://onsitetrades.app/compare/on-site-vs-rated-people/): Rated People closed its trade memberships in September 2026 and its jobs now go to Checkatrade members. What it means for trades, and how ON SITE compares.
 - [ON SITE vs Checkatrade: Who Pays, Who Is Checked, and Which to Use](https://onsitetrades.app/compare/on-site-vs-checkatrade/): ON SITE and Checkatrade compared for homeowners and trades: membership from £30 a month plus lead fees against free posting and applying, and what each checks.
@@ -27,7 +30,7 @@
 
 ## Features
 - [Need a Labourer Tomorrow? Post a Day of Work to Trades Nearby](https://onsitetrades.app/features/day-rate-jobs-for-trades/): Need a labourer tomorrow? Post the day on ON SITE with the start date, duration and rate, and checked labourers nearby apply the same day. Free, no fee on the rate.
-- [How We Check Trades Before They Appear on ON SITE](https://onsitetrades.app/features/how-we-check-trades/): Every trade on ON SITE gives photo ID, a selfie, proof of address and £1 million public liability cover before going live, plus the cards their trade needs.
+- [How We Check Trades Before They Appear on ON SITE](https://onsitetrades.app/features/how-we-check-trades/): Every trade on ON SITE gives photo ID, a selfie, proof of address and £5 million public liability cover before going live, plus the cards their trade needs.
 - [Post a Job Free, Hear From Checked Trades, Pay Nobody for the Introduction](https://onsitetrades.app/features/post-a-job-free-no-lead-fees/): How posting a job on ON SITE works, from photos and budget band to quotes in one thread and booking, and why neither side pays a lead fee.
 - [The Live Map: See Which Trades Are Free Near You Right Now](https://onsitetrades.app/features/live-map-of-trades-and-jobs/): How the ON SITE live map works for homeowners and trades: who is available nearby, open jobs with a radius, and why nobody's exact location is ever shown.
 
