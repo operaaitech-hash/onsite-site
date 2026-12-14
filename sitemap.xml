@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://onsitetrades.app/</loc><lastmod>2026-12-13</lastmod><priority>1.0</priority></url>
+  <url><loc>https://onsitetrades.app/</loc><lastmod>2026-12-14</lastmod><priority>1.0</priority></url>
   <url><loc>https://onsitetrades.app/guides/</loc><lastmod>2026-12-13</lastmod><priority>0.8</priority></url>
-  <url><loc>https://onsitetrades.app/about/oliver-hammond/</loc><lastmod>2026-12-13</lastmod><priority>0.4</priority></url>
+  <url><loc>https://onsitetrades.app/about/oliver/</loc><lastmod>2026-12-14</lastmod><priority>0.4</priority></url>
+  <url><loc>https://onsitetrades.app/about/jay/</loc><lastmod>2026-12-14</lastmod><priority>0.4</priority></url>
   <url><loc>https://onsitetrades.app/get/</loc><lastmod>2026-11-27</lastmod><priority>0.5</priority></url>
   <url><loc>https://onsitetrades.app/features/my-team/</loc><lastmod>2026-12-13</lastmod><priority>0.7</priority></url>
   <url><loc>https://onsitetrades.app/for/for-homeowners/</loc><lastmod>2026-12-13</lastmod><priority>0.7</priority></url>

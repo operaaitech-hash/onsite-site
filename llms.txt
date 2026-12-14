@@ -6,7 +6,8 @@
 - [Home](https://onsitetrades.app/): what ON SITE is, how it works, the live map, how trades are checked, questions and the early-access list
 - [Get ON SITE](https://onsitetrades.app/get/): join the early-access list
 - [Guides](https://onsitetrades.app/guides/): every guide, comparison, feature and scenario page
-- [About Oliver Hammond](https://onsitetrades.app/about/oliver-hammond/): who writes the guides
+- [About Oliver](https://onsitetrades.app/about/oliver/): Co-founder, ON SITE, who writes the guides
+- [About Jay](https://onsitetrades.app/about/jay/): Co-founder, ON SITE, who writes the guides
 
 ## Guides
 - [Do I Need a Part P Electrician? Which Jobs Must Be Notified and Who Can Sign Them Off](https://onsitetrades.app/guides/do-i-need-a-part-p-electrician/): Which electrical jobs must be notified in England, who can self-certify them, and what happens if your electrician is not on a scheme.
