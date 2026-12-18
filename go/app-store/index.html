@@ -5,7 +5,7 @@
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0B0B0B;color:#F5F5EF;font-family:Inter,system-ui,sans-serif;text-align:center}a{color:#FFDE00}img{width:56px;display:block;margin:0 auto 16px}</style>
 <script>
 (function(){
-  var q=new URLSearchParams(location.search), src=(q.get('src')||'direct').replace(/[^a-z0-9-]/gi,'').slice(0,30).toLowerCase();
+  var q=new URLSearchParams(location.search), src=(q.get('src')||'direct').replace(/[^a-z0-9-]/gi,'').slice(0,40).toLowerCase();
   var live=true;
   var url=live ? "https://apps.apple.com/app/apple-store/id6840703434?mt=8&pt=128595248" + '&ct=web_g_' + src : "https://apps.apple.com/app/apple-store/id6840703434?mt=8&pt=128595248" + '?src=g-' + src;
   try{ localStorage.setItem('os_src', src); }catch(e){}

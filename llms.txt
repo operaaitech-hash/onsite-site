@@ -3,8 +3,9 @@
 > ON SITE: Tradespeople near you. A local trade network for the UK. Homeowners and landlords post a job free and hear from checked local trades; trades see jobs near them on a live map, apply with no lead fees, and post a day or an hour of work for other trades. Surbiton, Surrey, opening across Kingston, Elmbridge, Richmond and Wimbledon.
 
 ## Pages
-- [Home](https://onsitetrades.app/): what ON SITE is, how it works, the live map, how trades are checked, questions and the early-access list
-- [Get ON SITE](https://onsitetrades.app/get/): join the early-access list
+- [Home](https://onsitetrades.app/): what the ONSITE app is, how it works, the live map, how trades are checked, questions, and the App Store download
+- [Seen ONSITE on TikTok?](https://onsitetrades.app/tiktok/): what the ONSITE app is, where it works, the App Store link and the questions new users ask
+- [Get ON SITE](https://onsitetrades.app/get/): opens the home page with the App Store link
 - [Guides](https://onsitetrades.app/guides/): every guide, comparison, feature and scenario page
 - [About Oliver](https://onsitetrades.app/about/oliver/): Co-founder, ON SITE, who writes the guides
 - [About Jay](https://onsitetrades.app/about/jay/): Co-founder, ON SITE, who writes the guides

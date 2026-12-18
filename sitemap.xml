@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://onsitetrades.app/</loc><lastmod>2026-12-17</lastmod><priority>1.0</priority></url>
+  <url><loc>https://onsitetrades.app/</loc><lastmod>2026-12-18</lastmod><priority>1.0</priority></url>
   <url><loc>https://onsitetrades.app/guides/</loc><lastmod>2026-12-17</lastmod><priority>0.8</priority></url>
-  <url><loc>https://onsitetrades.app/about/oliver/</loc><lastmod>2026-12-17</lastmod><priority>0.4</priority></url>
-  <url><loc>https://onsitetrades.app/about/jay/</loc><lastmod>2026-12-17</lastmod><priority>0.4</priority></url>
+  <url><loc>https://onsitetrades.app/about/oliver/</loc><lastmod>2026-12-18</lastmod><priority>0.4</priority></url>
+  <url><loc>https://onsitetrades.app/about/jay/</loc><lastmod>2026-12-18</lastmod><priority>0.4</priority></url>
+  <url><loc>https://onsitetrades.app/tiktok/</loc><lastmod>2026-12-18</lastmod><priority>0.6</priority></url>
   <url><loc>https://onsitetrades.app/get/</loc><lastmod>2026-11-27</lastmod><priority>0.5</priority></url>
   <url><loc>https://onsitetrades.app/guides/is-checkatrade-worth-it-for-tradespeople/</loc><lastmod>2026-12-17</lastmod><priority>0.7</priority></url>
   <url><loc>https://onsitetrades.app/guides/how-to-deal-with-a-customer-who-wont-pay/</loc><lastmod>2026-12-17</lastmod><priority>0.7</priority></url>
@@ -34,6 +35,6 @@
   <url><loc>https://onsitetrades.app/guides/labourer-day-rate-london/</loc><lastmod>2026-12-17</lastmod><priority>0.7</priority></url>
   <url><loc>https://onsitetrades.app/compare/on-site-vs-checkatrade/</loc><lastmod>2026-12-17</lastmod><priority>0.7</priority></url>
   <url><loc>https://onsitetrades.app/compare/on-site-vs-mybuilder/</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
-  <url><loc>https://onsitetrades.app/features/post-a-job-free-no-lead-fees/</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>
+  <url><loc>https://onsitetrades.app/features/post-a-job-free-no-lead-fees/</loc><lastmod>2026-12-18</lastmod><priority>0.7</priority></url>
   <url><loc>https://onsitetrades.app/features/live-map-of-trades-and-jobs/</loc><lastmod>2026-12-12</lastmod><priority>0.7</priority></url>
 </urlset>
