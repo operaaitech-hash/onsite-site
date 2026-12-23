@@ -11,6 +11,7 @@
 - [About Jay](https://onsitetrades.app/about/jay/): Co-founder, ON SITE, who writes the guides
 
 ## Guides
+- [Boiler Not Working? What to Check First, and What a Repair Costs in 2026](https://onsitetrades.app/guides/boiler-not-working-what-to-check/): Check the power, settings, pressure (about 1.5 bar) and a frozen condensate pipe first. If it still won't fire, most repairs cost £150 to £400 with VAT.
 - [Checkatrade Alternatives That Don't Charge Trades: What Each One Costs in 2026](https://onsitetrades.app/guides/checkatrade-alternatives-that-dont-charge-trades/): Google Business Profile, Nextdoor, Quoteland and Tradehand charge trades nothing. TradeSlides and ON SITE have no lead fees. Every alternative's 2026 cost.
 - [Will an Electrician Do a Small Job? Minimum Charges, 2026 Prices and How to Get One Booked](https://onsitetrades.app/guides/will-an-electrician-do-a-small-job/): Most will, but expect a minimum charge, often the first hour. Which? puts replacing a light fitting at £50 to £200 ex VAT. Prices, what to group, how to book.
 - [Is Checkatrade Worth It for Tradespeople? 2026 Prices, the Contract and the Break-Even Sum](https://onsitetrades.app/guides/is-checkatrade-worth-it-for-tradespeople/): Checkatrade costs trades £30 a month for the tick or from £59 for leads, on a 12-month contract. How to work out if it pays for your trade before you sign.
@@ -42,7 +43,7 @@
 - [My Team: The Trades You Trust, Who Is Free Tomorrow, and a Booking Request in a Tap](https://onsitetrades.app/features/my-team/): How My Team works on ON SITE: keep the trades you trust in one list, see who is free tomorrow, send a booking request in a tap, or tell your team first when you post.
 - [Need a Labourer Tomorrow? Post a Day of Work to Trades Nearby](https://onsitetrades.app/features/day-rate-jobs-for-trades/): Need a labourer tomorrow? Post the day on ON SITE with the start date, duration and rate, and checked labourers nearby apply the same day. Free to post.
 - [How We Check Trades Before They Appear on ON SITE](https://onsitetrades.app/features/how-we-check-trades/): Every trade on ON SITE gives photo ID, a selfie, proof of address and £5 million public liability cover before going live, plus the cards their trade needs.
-- [Post a Job Free, Hear From Checked Trades, Pay Nobody for the Introduction](https://onsitetrades.app/features/post-a-job-free-no-lead-fees/): How posting a job on ON SITE works, from photos and budget band to quotes in one thread and booking, and why neither side pays a lead fee.
+- [Post a Job for Tradesmen Free, and How It Compares to Posting a Job on Checkatrade](https://onsitetrades.app/features/post-a-job-free-no-lead-fees/): Posting a job is free on ON SITE and Checkatrade. The difference: on ON SITE checked local trades reply free, so there is no lead fee inside the quote.
 - [The Live Map: See Which Trades Are Free Near You Right Now](https://onsitetrades.app/features/live-map-of-trades-and-jobs/): How the ON SITE live map works for homeowners and trades: who is available nearby, open jobs with a radius, and why nobody's exact location is ever shown.
 
 ## Scenarios
