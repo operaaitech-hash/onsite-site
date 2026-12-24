@@ -28,7 +28,9 @@
 <script>
 (function () {
   var q = new URLSearchParams(location.search), src = (q.get('src') || '').replace(/[^a-z0-9-]/gi, '').slice(0, 30);
-  var to = '/';
+  /* One link for every phone: iPhone and iPad to the App Store, Android to Google Play, anything else to the website. */
+  var ua = navigator.userAgent || '', ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), android = /Android/i.test(ua);
+  var to = ios ? '/go/app-store/' : android ? '/go/google-play/' : '/';
   if (src) to += (to.indexOf('?') < 0 ? '?' : '&') + 'src=' + src;
   if (q.get('side') === 'trade') to += (to.indexOf('?') < 0 ? '?' : '&') + 'side=trade';
   location.replace(to);
