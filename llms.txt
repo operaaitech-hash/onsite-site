@@ -57,6 +57,14 @@
 - [A Free App to Find Local Tradespeople: ON SITE for Homeowners, With No Lead Fees](https://onsitetrades.app/for/for-homeowners/): ON SITE is a free app to find checked local tradespeople. Post a job with photos, compare quotes in one thread, then book and pay in the app.
 - [ON SITE for Labourers: Day Work Near You, Posted by Local Firms, Free to Take](https://onsitetrades.app/for/for-labourers-and-day-work/): How a labourer or a trade looking for day work uses ON SITE: see day-rate jobs from local builders, apply free, get on their team, and get paid through the app.
 
+## Trade pay tracker
+- [Trade pay tracker](https://onsitetrades.app/trade-pay/): What employees in 16 construction occupations are paid (ONS, April 2026), whether pay has kept up with prices since 2021, and how many job adverts ONS counts.
+- [Electrician salary UK: what employed electricians are paid in 2026](https://onsitetrades.app/trade-pay/electrician/): Employed electricians earn a median £19.00 an hour before overtime (ONS, April 2026), about level with 2021 after inflation. By region.
+- [Plumber and heating engineer salary UK: what employees are paid in 2026](https://onsitetrades.app/trade-pay/plumber/): Employed plumbers and heating engineers earn a median £18.70 an hour before overtime (ONS, April 2026), about level with 2021 after inflation. By region.
+- [Carpenter and joiner salary UK: what employees are paid in 2026](https://onsitetrades.app/trade-pay/carpenter/): Employed carpenters and joiners earn a median £17.27 an hour before overtime (ONS, April 2026), about level with 2021 after inflation. By region.
+- [Construction labourer and mate pay UK: what employees are paid in 2026](https://onsitetrades.app/trade-pay/labourer/): Employed labourers and trade mates earn a median £14.24 an hour before overtime (ONS, April 2026), 10.4% more than 2021 after inflation. By region.
+- [How the trade pay numbers are made](https://onsitetrades.app/trade-pay/method/): Where the trade pay figures come from (ONS pay survey, job advert tables and CPIH), how each sum is done, and what the figures cannot tell you.
+
 ## Fix it yourself (3D)
 - [Washing Machine Won't Drain? Fix It Step by Step in 3D](https://onsitetrades.app/fix/washing-machine-wont-drain/): Water left in the drum is usually a blocked filter. Turn a 3D washing machine round, look inside it and follow each step to clear the blockage.
 

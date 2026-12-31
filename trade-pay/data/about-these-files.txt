@@ -1,0 +1,19 @@
+ON SITE trade pay tracker: notes on the two CSV files
+https://onsitetrades.app/trade-pay/
+
+The figures come from the Office for National Statistics (ONS). Contains public sector information licensed under the Open Government Licence v3.0.
+Licence: https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/
+
+trade-pay-uk.csv
+Source: Annual Survey of Hours and Earnings, Table 14 (2021 revised; 2022 revised; 2023 revised; 2024 revised; 2025 revised; 2026 provisional), and CPIH series L522.
+Employees only. The self-employed are not covered. The figures in April 2026 prices are ON SITE's calculation.
+Blank means not published by ONS. Quarter points, full-time, weekly, annual and job counts are given for the latest year only.
+cv_pct is the coefficient of variation, ONS's measure of how uncertain a figure is.
+
+trade-adverts-monthly.csv
+Job adverts: Office for National Statistics, from Textkernel online job advert data. Labour demand volumes by Standard Occupation Classification (SOC 2020), UK, weighted edition published 18 December 2026, Table 3.
+New online job adverts counted in each month, UK. Adverts, not vacancies.
+Official statistics in development. The weighting applies from June 2025. ONS revises the whole series with each release.
+ONS notice of 02 December 2026: We have identified an issue affecting every table published in these datasets. This issue has been present since the first edition. The issue is being rectified, and we are planning to correct it in our December 2026 output. The scale of the issue may affect any series in the dataset, but larger trends are not expected to be affected.
+
+How the figures are made: https://onsitetrades.app/trade-pay/method/
