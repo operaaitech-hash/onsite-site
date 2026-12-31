@@ -10,7 +10,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ON SITE">
 <meta property="og:title" content="ONSITE app: Tradespeople near you">
-<meta property="og:description" content="ONSITE is a free iPhone app for tradespeople near you. Post a job and checked local trades reply with a price, or find work nearby with no lead fees.">
+<meta property="og:description" content="ONSITE is a free iPhone and Android app for tradespeople near you. Post a job and checked local trades reply with a price, or find work nearby with no lead fees.">
 <meta property="og:url" content="https://onsitetrades.app/">
 <meta property="og:image" content="https://onsitetrades.app/assets/share/onsite-site-v1.jpg">
 <meta property="og:image:secure_url" content="https://onsitetrades.app/assets/share/onsite-site-v1.jpg">
@@ -21,17 +21,17 @@
 <meta property="og:locale" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="ONSITE app: Tradespeople near you">
-<meta name="twitter:description" content="ONSITE is a free iPhone app for tradespeople near you. Post a job and checked local trades reply with a price, or find work nearby with no lead fees.">
+<meta name="twitter:description" content="ONSITE is a free iPhone and Android app for tradespeople near you. Post a job and checked local trades reply with a price, or find work nearby with no lead fees.">
 <meta name="twitter:image" content="https://onsitetrades.app/assets/share/onsite-site-v1.jpg">
 <meta name="twitter:image:alt" content="ON SITE. Find your trade. Build your team. The app showing trades on a live map.">
 
-<meta name="description" content="ONSITE is a free iPhone app for tradespeople near you. Post a job and checked local trades reply with a price, or find work nearby with no lead fees.">
+<meta name="description" content="ONSITE is a free iPhone and Android app for tradespeople near you. Post a job and checked local trades reply with a price, or find work nearby with no lead fees.">
 <meta name="theme-color" content="#0B0B0B">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="./shared/brand.css?v=12311059">
+<link rel="stylesheet" href="./shared/brand.css?v=12311400">
 <style>
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -67,7 +67,7 @@ p{margin:0}
 .btn-line{background:transparent;color:var(--text);border:1px solid var(--line-2)}
 .btn-line:hover{border-color:rgba(242,239,232,.35)}
 .nav .btn{height:40px;padding:0 18px;font-size:14px}
-.stores{display:flex;align-items:center;gap:10px;margin-left:auto}.store{position:relative;display:block;line-height:0;border-radius:8px;transition:transform .4s var(--spring,ease),opacity .3s}.store img{height:40px;width:auto;display:block}a.store:hover{transform:translateY(-1px)}.store.soon img{opacity:.72}.store.soon small{position:absolute;left:0;right:0;top:calc(100% + 3px);text-align:center;font:600 10px/1 var(--body,Inter,system-ui,sans-serif);letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#8a8a84);white-space:nowrap}@media (max-width:360px){.store.soon{display:none}}
+.stores{display:flex;align-items:center;gap:10px;margin-left:auto}.store{position:relative;display:block;line-height:0;border-radius:8px;transition:transform .4s var(--spring,ease),opacity .3s}.store img{height:40px;width:auto;display:block}a.store:hover{transform:translateY(-1px)}@media (max-width:380px){.stores{gap:7px}.store img{height:32px}}
 .menu-btn{display:none;margin-left:auto;background:none;border:0;color:var(--text);width:44px;height:44px;padding:10px;cursor:pointer}
 @media (max-width:900px){.nav nav{display:none}.nav .btn{margin-left:auto}}
 
@@ -92,44 +92,16 @@ p{margin:0}
 .hero-phone{justify-self:center;position:relative;order:2}
 .hero-phone .device{--w:250px}
 
-/* early access: the sign-up card, in the app's own dark panels and hi-vis yellow */
+/* the download card, in the app's own dark panels and hi-vis yellow */
 .signup{order:3;justify-self:end;width:100%;max-width:440px;color-scheme:dark;background:var(--panel);color:var(--text);border:1px solid var(--line-2);border-radius:26px;padding:26px 26px 22px;box-shadow:0 50px 100px -30px rgba(0,0,0,.9),0 0 0 1px rgba(0,0,0,.5);scroll-margin-top:92px}
 .signup [hidden]{display:none!important}
 .signup h2{font-family:var(--display);font-weight:800;font-size:24px;line-height:1;letter-spacing:-.01em;text-transform:uppercase}
 .signup .sub{margin-top:9px;font-size:14.5px;line-height:1.5;color:var(--text-2)}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:18px;padding:4px;border-radius:999px;background:var(--ink);border:1px solid var(--line)}
-.seg button{height:42px;border:0;border-radius:999px;background:transparent;font:600 14.5px/1 var(--body);color:var(--text-2);cursor:pointer;transition:background .25s,color .25s}
-.seg button:hover{color:var(--text)}
-.seg button[aria-checked="true"]{background:var(--hi);color:var(--hi-ink)}
-.seg button:focus-visible,.signup .go:focus-visible,.signup .txt:focus-visible{outline:2px solid var(--text);outline-offset:2px}
-.signup form{margin-top:16px;display:grid;gap:12px}
-.fld{display:grid;gap:6px;min-width:0;align-content:start}
-.fld label{font:600 13px/1.2 var(--body);color:var(--text)}
-.fld label i{font-style:normal;font-weight:500;color:var(--muted)}
-.fld input,.fld select{width:100%;height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--line-2);background-color:var(--ink);color:var(--text);font:500 16px/1.2 var(--body);appearance:none;-webkit-appearance:none;transition:border-color .2s,box-shadow .2s}
-.fld input::placeholder{color:var(--muted);font-weight:400}
-.fld input:-webkit-autofill{-webkit-text-fill-color:#F5F5EF;-webkit-box-shadow:0 0 0 100px #0B0B0B inset;caret-color:#F5F5EF}
-.fld select{padding-right:36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%23F5F5EF' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
-.fld select:invalid,.fld select.empty{color:var(--muted);font-weight:400}
-.fld input:focus,.fld select:focus{outline:0;border-color:var(--hi);box-shadow:0 0 0 3px var(--hi-soft)}
-.fld [aria-invalid="true"]{border-color:var(--bad);box-shadow:0 0 0 3px rgba(239,107,91,.16)}
-.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.signup .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
-.signup .err{font-size:14px;line-height:1.45;font-weight:500;color:var(--bad)}
 .signup .go{height:52px;margin-top:2px;border:0;border-radius:999px;background:var(--hi);color:var(--hi-ink);font:700 16px/1 var(--body);cursor:pointer;transition:transform .4s var(--spring),background .3s,opacity .3s}
 .signup .go:hover{transform:translateY(-1px);background:#FFE64A}
-.signup .go[disabled]{opacity:.6;cursor:default;transform:none}
-.signup .fine{font-size:12.5px;line-height:1.5;color:var(--muted)}
-.signup .fine a{color:var(--text-2)}
 .signup a.go{display:grid;place-items:center;margin-top:18px;text-decoration:none}
-#suList{margin-top:16px;padding-top:2px;border-top:1px solid var(--line)}
-#suList .sub{margin-top:14px}
-.signup .su-done{display:flex;flex-direction:column;align-items:center;text-align:center;padding:18px 0 4px}
-.signup .tick{width:52px;height:52px;border-radius:50%;background:var(--hi);display:grid;place-items:center;margin-bottom:20px}
-.signup .su-done p{margin-top:12px;font-size:15.5px;line-height:1.55;color:var(--text-2)}
-.signup .su-done p b{color:var(--text);font-weight:600;overflow-wrap:anywhere}
-.signup .su-done .go{width:100%;margin-top:22px}
-.signup .txt{display:block;margin:14px auto 0;padding:6px 8px;border:0;background:none;font:600 14.5px/1 var(--body);color:var(--text);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.signup a.go+a.go{margin-top:10px}.signup a.go[hidden]+a.go{margin-top:18px}.signup a.go:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+.btn[hidden]{display:none}
 .hero-fade{position:absolute;left:0;right:0;bottom:0;height:160px;background:linear-gradient(transparent,var(--ink));z-index:-1}
 
 /* device */
@@ -395,9 +367,8 @@ footer .base a{display:inline;margin:0;color:inherit;font-size:inherit;text-deco
   .hero-phone{display:block;order:3;margin-top:14px}
   .hero-phone .device{--w:min(300px,74vw)}
 }
-@media (max-width:360px){.pair{grid-template-columns:1fr}}
 </style>
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://onsitetrades.app/#organization", "name": "ONSITE", "alternateName": ["ON SITE", "ONSITE app", "ON SITE app", "Onsite Trades", "ONSITE: Tradespeople near you", "onsitetrades.app"], "legalName": "ON SITE APP LIMITED", "url": "https://onsitetrades.app/", "logo": {"@type": "ImageObject", "url": "https://onsitetrades.app/assets/apple-touch-icon.png", "width": 180, "height": 180}, "description": "ONSITE is a free iPhone app for finding checked local tradespeople: post any job, big or small, local trades reply with a price, and you choose who does it. Trades find work nearby with no lead fees.", "areaServed": {"@type": "Country", "name": "United Kingdom"}, "identifier": {"@type": "PropertyValue", "name": "Companies House number", "value": "17610981"}, "founder": [{"@type": "Person", "@id": "https://onsitetrades.app/about/oliver/#person", "name": "Oliver", "url": "https://onsitetrades.app/about/oliver/"}, {"@type": "Person", "@id": "https://onsitetrades.app/about/jay/#person", "name": "Jay", "url": "https://onsitetrades.app/about/jay/"}], "sameAs": ["https://www.facebook.com/people/On-Site/61596891066566/", "https://www.instagram.com/on_site_app", "https://www.tiktok.com/@onsite_ltd", "https://apps.apple.com/gb/app/onsite-tradespeople-near-you/id6840703434", "https://find-and-update.company-information.service.gov.uk/company/17610981"], "email": "hello@onsitetrades.app"}, {"@type": "WebSite", "@id": "https://onsitetrades.app/#website", "url": "https://onsitetrades.app/", "name": "ONSITE", "publisher": {"@id": "https://onsitetrades.app/#organization"}, "inLanguage": "en-GB", "alternateName": ["ONSITE app", "ON SITE", "ON SITE app", "Onsite Trades", "onsitetrades.app"]}, {"@type": "MobileApplication", "@id": "https://onsitetrades.app/#app", "name": "ONSITE: Tradespeople near you", "operatingSystem": "iOS 16.4 or later, Android", "applicationCategory": "BusinessApplication", "url": "https://onsitetrades.app/", "installUrl": "https://apps.apple.com/gb/app/onsite-tradespeople-near-you/id6840703434", "downloadUrl": "https://apps.apple.com/gb/app/onsite-tradespeople-near-you/id6840703434", "description": "Post a job or find a hand on site for a few days. Verified local trades apply and you choose who does it. Free to join, with no lead fees.", "image": "https://onsitetrades.app/assets/apple-touch-icon.png", "publisher": {"@id": "https://onsitetrades.app/#organization"}, "countriesSupported": "GB", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "GBP"}, "alternateName": ["ONSITE", "ONSITE app", "ON SITE", "ON SITE app", "Onsite Trades"], "sameAs": ["https://apps.apple.com/gb/app/onsite-tradespeople-near-you/id6840703434", "https://play.google.com/store/apps/details?id=app.onsitetrades.app", "https://www.facebook.com/people/On-Site/61596891066566/", "https://www.instagram.com/on_site_app", "https://www.tiktok.com/@onsite_ltd"], "datePublished": "2026-12-07", "inLanguage": "en-GB", "contentRating": "4+"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://onsitetrades.app/#organization", "name": "ONSITE", "alternateName": ["ON SITE", "ONSITE app", "ON SITE app", "Onsite Trades", "ONSITE: Tradespeople near you", "onsitetrades.app"], "legalName": "ON SITE APP LIMITED", "url": "https://onsitetrades.app/", "logo": {"@type": "ImageObject", "url": "https://onsitetrades.app/assets/apple-touch-icon.png", "width": 180, "height": 180}, "description": "ONSITE is a free iPhone and Android app for finding checked local tradespeople: post any job, big or small, local trades reply with a price, and you choose who does it. Trades find work nearby with no lead fees.", "areaServed": {"@type": "Country", "name": "United Kingdom"}, "identifier": {"@type": "PropertyValue", "name": "Companies House number", "value": "17610981"}, "founder": [{"@type": "Person", "@id": "https://onsitetrades.app/about/oliver/#person", "name": "Oliver", "url": "https://onsitetrades.app/about/oliver/"}, {"@type": "Person", "@id": "https://onsitetrades.app/about/jay/#person", "name": "Jay", "url": "https://onsitetrades.app/about/jay/"}], "sameAs": ["https://www.facebook.com/people/On-Site/61596891066566/", "https://www.instagram.com/on_site_app", "https://www.tiktok.com/@onsite_ltd", "https://apps.apple.com/gb/app/onsite-tradespeople-near-you/id6840703434", "https://find-and-update.company-information.service.gov.uk/company/17610981"], "email": "hello@onsitetrades.app"}, {"@type": "WebSite", "@id": "https://onsitetrades.app/#website", "url": "https://onsitetrades.app/", "name": "ONSITE", "publisher": {"@id": "https://onsitetrades.app/#organization"}, "inLanguage": "en-GB", "alternateName": ["ONSITE app", "ON SITE", "ON SITE app", "Onsite Trades", "onsitetrades.app"]}, {"@type": "MobileApplication", "@id": "https://onsitetrades.app/#app", "name": "ONSITE: Tradespeople near you", "operatingSystem": "iOS 16.4 or later, Android", "applicationCategory": "BusinessApplication", "url": "https://onsitetrades.app/", "installUrl": "https://apps.apple.com/gb/app/onsite-tradespeople-near-you/id6840703434", "downloadUrl": "https://apps.apple.com/gb/app/onsite-tradespeople-near-you/id6840703434", "description": "Post a job or find a hand on site for a few days. Verified local trades apply and you choose who does it. Free to join, with no lead fees.", "image": "https://onsitetrades.app/assets/apple-touch-icon.png", "publisher": {"@id": "https://onsitetrades.app/#organization"}, "countriesSupported": "GB", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "GBP"}, "alternateName": ["ONSITE", "ONSITE app", "ON SITE", "ON SITE app", "Onsite Trades"], "sameAs": ["https://apps.apple.com/gb/app/onsite-tradespeople-near-you/id6840703434", "https://play.google.com/store/apps/details?id=app.onsitetrades.app", "https://www.facebook.com/people/On-Site/61596891066566/", "https://www.instagram.com/on_site_app", "https://www.tiktok.com/@onsite_ltd"], "datePublished": "2026-12-07", "inLanguage": "en-GB", "contentRating": "4+"}]}</script>
 </head>
 <body>
 
@@ -411,7 +382,7 @@ footer .base a{display:inline;margin:0;color:inherit;font-size:inherit;text-deco
       <a href="/guides/">Guides</a>
       <a href="#faq">Questions</a>
     </nav>
-    <div class="stores"><a class="store" href="https://apps.apple.com/gb/app/onsite-tradespeople-near-you/id6840703434?ct=web_nav&amp;mt=8" aria-label="Download ON SITE on the App Store"><img src="/assets/app-store-badge.svg" alt="Download on the App Store" width="120" height="40"></a><a class="store soon" href="#signup" data-side data-droid aria-label="Google Play, coming soon. Get told when ON SITE is on Android"><img src="/assets/google-play-badge.png" alt="Get it on Google Play" width="134" height="40"><small>Coming soon</small></a></div>
+    <div class="stores"><a class="store" href="https://apps.apple.com/gb/app/onsite-tradespeople-near-you/id6840703434?ct=web_nav&amp;mt=8" aria-label="Download ON SITE on the App Store"><img src="/assets/app-store-badge.svg" alt="Download on the App Store" width="120" height="40"></a><a class="store" href="https://play.google.com/store/apps/details?id=app.onsitetrades.app" aria-label="Get ON SITE on Google Play"><img src="/assets/google-play-badge.png" alt="Get it on Google Play" width="134" height="40"></a></div>
   </div>
 </header>
 
@@ -427,41 +398,10 @@ footer .base a{display:inline;margin:0;color:inherit;font-size:inherit;text-deco
       <p class="lede rv d1">Post any job, big or small, or find a hand on site for a few days. Verified local trades apply and you choose who does it. Free to join, with no lead fees.</p>
     </div>
     <div class="signup rv d2" id="signup">
-      <div id="suAsk">
-        <h2 id="suHead">Out now on iPhone</h2>
-        <p class="sub" id="suSub">Free to download. Post a job, or find work near you, today.</p>
-        <a class="go" id="suStore" href="https://apps.apple.com/gb/app/onsite-tradespeople-near-you/id6840703434?ct=web_hero&amp;mt=8">Download on the App Store</a>
-        <button class="txt" type="button" id="suDroid" aria-expanded="false" aria-controls="suList">On Android? Get told when it's out</button>
-        <div id="suList" hidden>
-        <p class="sub" id="suListSub">ON SITE is coming to Google Play. Leave your details and we'll email you the day it's out.</p>
-        <div class="seg" role="radiogroup" aria-label="Which are you?">
-          <button type="button" role="radio" aria-checked="true" data-pick="customer">I need a trade</button>
-          <button type="button" role="radio" aria-checked="false" tabindex="-1" data-pick="trade">I'm a trade</button>
-        </div>
-        <form id="suForm" novalidate>
-          <div class="fld"><label for="suName">Full name</label><input id="suName" name="name" autocomplete="name" maxlength="80" required></div>
-          <div class="fld"><label for="suEmail">Email</label><input id="suEmail" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" required></div>
-          <div class="fld" data-for="trade" hidden><label for="suPhone">Mobile <i>(optional)</i></label><input id="suPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="24"></div>
-          <div class="pair">
-            <div class="fld" data-for="trade" hidden><label for="suTrade">Your trade</label><select id="suTrade" name="trade" class="empty"><option value="">Choose</option><option value="electrician">Electrician</option><option value="plumber">Plumber</option><option value="gas">Gas engineer</option><option value="builder">Builder</option><option value="carpenter">Carpenter</option><option value="roofer">Roofer</option><option value="decorator">Painter and decorator</option><option value="plasterer">Plasterer</option><option value="tiler">Tiler</option><option value="kitchen">Kitchen fitter</option><option value="bathroom">Bathroom fitter</option><option value="landscaper">Landscaper</option><option value="locksmith">Locksmith</option><option value="handyman">Handyman</option><option value="bricklayer">Bricklayer</option><option value="flooring">Flooring</option><option value="windows">Windows and doors</option><option value="drainage">Drainage</option><option value="labourer">Labourer</option><option value="scaffolder">Scaffolder</option><option value="fencer">Fencer</option><option value="aircon">Air conditioning</option><option value="other">Another trade</option></select></div>
-            <div class="fld"><label for="suArea">Postcode or town</label><input id="suArea" name="area" autocomplete="postal-code" autocapitalize="characters" maxlength="60" required></div>
-            <div class="fld" data-for="customer"><label for="suKind">I'm a <i>(optional)</i></label><select id="suKind" name="customerKind" class="empty"><option value="">Choose</option><option>Homeowner</option><option>Landlord</option><option>Letting agent</option><option>Property manager</option><option>Business</option></select></div>
-          </div>
-          <div class="hp" aria-hidden="true"><label for="suWeb">Website</label><input id="suWeb" name="website" tabindex="-1" autocomplete="off"></div>
-          <p class="err" id="suErr" role="alert" hidden></p>
-          <button class="go" type="submit" id="suGo">Tell me when it's on Android</button>
-          <p class="fine" id="suFine">We'll only use your details to tell you when ON SITE is on Android. You can leave the list at any time. <a href="https://api.onsitetrades.app/privacy" target="_blank" rel="noopener">Privacy</a></p>
-        </form>
-        </div>
-      </div>
-      <div class="su-done" id="suDone" tabindex="-1" hidden>
-        <div class="tick"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0B0B0B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5 10 18l9.5-11"/></svg></div>
-        <h2 id="suDoneTitle">You're on the list</h2>
-        <p id="suDoneText"></p>
-        <p id="suDoneAsk"></p>
-        <button class="go" type="button" id="suShare">Share ON SITE</button>
-        <button class="txt" type="button" id="suAgain">Add someone else</button>
-      </div>
+      <h2>Out now on iPhone and Android</h2>
+      <p class="sub">Free to download. Post a job, or find work near you, today.</p>
+      <a class="go" data-store="ios" href="https://apps.apple.com/gb/app/onsite-tradespeople-near-you/id6840703434?ct=web_hero&amp;mt=8">Download on the App Store</a>
+      <a class="go" data-store="android" href="https://play.google.com/store/apps/details?id=app.onsitetrades.app">Get it on Google Play</a>
     </div>
     <div class="hero-phone rv d2">
       <div class="device" data-device>
@@ -689,10 +629,10 @@ footer .base a{display:inline;margin:0;color:inherit;font-size:inherit;text-deco
   <div class="ground" data-par="0.15"></div>
   <div class="wrap">
         <h2 class="display rv">Good trades. Close by.</h2>
-    <p class="lede rv d1">ON SITE is out now on iPhone and free to download, whether you need a job done or you do the work. Android is next.</p>
+    <p class="lede rv d1">ON SITE is out now on iPhone and Android and free to download, whether you need a job done or you do the work.</p>
     <div class="hero-actions rv d2">
-      <a class="btn btn-hi" href="https://apps.apple.com/gb/app/onsite-tradespeople-near-you/id6840703434?ct=web_closer&amp;mt=8">Download on the App Store</a>
-      <a class="btn btn-line" href="#signup" data-side data-droid>On Android?</a>
+      <a class="btn btn-hi" data-store="ios" href="https://apps.apple.com/gb/app/onsite-tradespeople-near-you/id6840703434?ct=web_closer&amp;mt=8">Download on the App Store</a>
+      <a class="btn btn-hi" data-store="android" href="https://play.google.com/store/apps/details?id=app.onsitetrades.app">Get it on Google Play</a>
     </div>
   </div>
 </section>
@@ -714,124 +654,21 @@ footer .base a{display:inline;margin:0;color:inherit;font-size:inherit;text-deco
 </footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="./shared/icons.js?v=12311059"></script>
-<script src="./shared/store.js?v=12311059"></script>
+<script src="./shared/icons.js?v=12311400"></script>
+<script src="./shared/store.js?v=12311400"></script>
 <script>
 /* tracked campaign links: onsitetrades.app/?src=code counts a scan and carries the code into sign-up */
 (function () { const src = (new URLSearchParams(location.search).get('src') || '').replace(/[^a-z0-9-]/gi, '').slice(0, 30); if (!src) return; try { if (!sessionStorage.getItem('os-src-' + src)) { ONSITE.trackLink(src, 'scans'); sessionStorage.setItem('os-src-' + src, '1'); } } catch (e) {} })();
-/* early access: the sign-up card saves to the ON SITE API, where HQ reads the list */
+/* the download card: a phone sees only its own store, a computer sees both */
 (function () {
-  const API = 'https://api.onsitetrades.app/api/early-access';
-  const $ = (id) => document.getElementById(id);
-  const q = new URLSearchParams(location.search);
-  const src = (q.get('src') || '').replace(/[^a-z0-9-]/gi, '').slice(0, 30).toLowerCase();
-  const card = $('signup'), ask = $('suAsk'), done = $('suDone'), form = $('suForm'), err = $('suErr'), go = $('suGo');
-  const picks = Array.from(card.querySelectorAll('[data-pick]'));
-  let side = 'customer', busy = false;
-
-  function setSide(next) {
-    side = next === 'trade' ? 'trade' : 'customer';
-    picks.forEach((b) => { const on = b.dataset.pick === side; b.setAttribute('aria-checked', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; });
-    card.querySelectorAll('[data-for]').forEach((el) => { el.hidden = el.dataset.for !== side; });
-    $('suFine').firstChild.textContent = side === 'trade'
-      ? "We'll only use your details to tell you when ON SITE is on Android, by email, or by text if you leave a mobile. You can leave the list at any time. "
-      : "We'll only use your details to tell you when ON SITE is on Android. You can leave the list at any time. ";
-    clear();
-  }
-  function clear() { err.hidden = true; err.textContent = ''; form.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid')); }
-  function fail(text, field) {
-    err.textContent = text; err.hidden = false;
-    const el = field && form.elements[field];
-    if (el) { el.setAttribute('aria-invalid', 'true'); el.focus(); }
-    return false;
-  }
-  function showAsk() { done.hidden = true; ask.hidden = false; }
-  function showDone(dupe, email) {
-    $('suDoneTitle').textContent = dupe ? "You're already on the list" : "You're on the list";
-    const p = $('suDoneText'); p.textContent = '';
-    if (dupe) { const b = document.createElement('b'); b.textContent = email; p.append(b, ' is already signed up' + (side === 'trade' ? ' as a trade' : '') + ". We'll email you the day ON SITE is on Google Play."); }
-    else { const b = document.createElement('b'); b.textContent = email; p.append("We'll email ", b, ' the day ON SITE is on Google Play.'); }
-    $('suDoneAsk').textContent = side === 'trade' ? 'Know other trades who would want in? Send them this page.' : 'Know a good trade, or someone with a job to do? Send them this page.';
-    $('suShare').textContent = 'Share ON SITE';
-    ask.hidden = true; done.hidden = false; done.focus({ preventScroll: true });
-    card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  }
-
-  picks.forEach((b, i) => {
-    b.addEventListener('click', () => setSide(b.dataset.pick));
-    b.addEventListener('keydown', (e) => {
-      if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
-      e.preventDefault(); const to = picks[(i + 1) % picks.length]; setSide(to.dataset.pick); to.focus();
-    });
-  });
-  form.querySelectorAll('select').forEach((el) => el.addEventListener('change', () => el.classList.toggle('empty', !el.value)));
-  form.addEventListener('input', (e) => { if (e.target.hasAttribute('aria-invalid')) clear(); });
-
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (busy) return;
-    clear();
-    const v = (n) => form.elements[n].value.replace(/\s+/g, ' ').trim();
-    const name = v('name'), email = v('email'), area = v('area');
-    if (name.length < 2) return fail('Enter your name.', 'name');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return fail('Enter a valid email address.', 'email');
-    if (side === 'trade' && !v('trade')) return fail('Choose your trade.', 'trade');
-    if (area.length < 2) return fail('Enter your postcode or town.', 'area');
-    const body = { kind: side, name, email, area, src, website: v('website') };
-    if (side === 'trade') { body.phone = v('phone'); body.trade = v('trade'); } else body.customerKind = v('customerKind');
-    busy = true; go.disabled = true; go.textContent = 'Saving';
-    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 15000);
-    try {
-      const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: stop.signal });
-      const j = await r.json().catch(() => ({}));
-      if (r.status === 201) { form.reset(); form.querySelectorAll('select').forEach((el) => el.classList.add('empty')); showDone(false, email); }
-      else if (r.status === 409) showDone(true, email);
-      else if (r.status === 400) fail(j.error || 'Check your details and try again.', /mobile/i.test(j.error || '') ? 'phone' : '');
-      else if (r.status === 429) fail(j.error || 'Too many sign-ups from this connection. Wait a few minutes and try again.');
-      else fail('We could not save your details just now, so you are not on the list yet. Try again in a minute.');
-    } catch (x) {
-      fail('We could not reach ON SITE, so your details were not sent. Check your connection and try again.');
-    } finally {
-      clearTimeout(timer); busy = false; go.disabled = false; go.textContent = "Tell me when it's on Android";
-    }
-  });
-
-  $('suAgain').addEventListener('click', () => { showAsk(); form.elements.name.focus(); });
-  $('suShare').addEventListener('click', async () => {
-    const link = 'https://onsitetrades.app/' + (src ? '?src=' + src : '');
-    const b = $('suShare');
-    try {
-      if (navigator.share) await navigator.share({ title: 'ON SITE', text: 'ON SITE: find your trade, build your team. Free on the App Store.', url: link });
-      else { await navigator.clipboard.writeText(link); b.textContent = 'Link copied'; }
-    } catch (x) { if (x && x.name !== 'AbortError') b.textContent = 'onsitetrades.app'; }
-  });
-
-  /* the app is on the App Store; Android phones get the list for when it reaches Google Play */
-  const list = $('suList'), droid = $('suDroid');
-  const android = /android/i.test(navigator.userAgent);
-  function openList() { list.hidden = false; droid.hidden = true; droid.setAttribute('aria-expanded', 'true'); }
-  droid.addEventListener('click', () => { openList(); form.elements.name.focus(); });
-  if (android) {
-    $('suStore').hidden = true;
-    $('suHead').textContent = 'Coming to Android';
-    $('suSub').textContent = "ON SITE is out on iPhone and coming to Google Play. Leave your details and we'll email you the day it's out.";
-    $('suListSub').hidden = true;
-    openList();
-    document.querySelectorAll('a[href*="apps.apple.com"]:not(.store)').forEach((a) => { a.href = '#signup'; a.dataset.side = ''; a.dataset.droid = ''; });
-  }
-
-  /* every "post a job" and "join as a trade" link on the page opens the card on the right side */
+  const ua = navigator.userAgent || '', android = /android/i.test(ua), ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  if (android || ios) document.querySelectorAll('[data-store]').forEach((a) => { a.hidden = a.dataset.store !== (android ? 'android' : 'ios'); });
+  /* every "post a job" and "join as a trade" link on the page goes to the card */
+  const card = document.getElementById('signup');
   document.querySelectorAll('a[data-side]').forEach((a) => a.addEventListener('click', (e) => {
     e.preventDefault();
-    if (a.dataset.side) setSide(a.dataset.side);
-    showAsk();
-    if (android || 'droid' in a.dataset) openList();
     card.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
-    if (!list.hidden) form.elements.name.focus({ preventScroll: true });
   }));
-
-  setSide(q.get('side') === 'trade' ? 'trade' : 'customer');
-  if (q.get('android')) { openList(); card.scrollIntoView({ block: 'center' }); }
 })();
 (function () {
   const $ = (s, r) => (r || document).querySelector(s);
