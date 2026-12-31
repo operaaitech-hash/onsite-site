@@ -57,6 +57,9 @@
 - [A Free App to Find Local Tradespeople: ON SITE for Homeowners, With No Lead Fees](https://onsitetrades.app/for/for-homeowners/): ON SITE is a free app to find checked local tradespeople. Post a job with photos, compare quotes in one thread, then book and pay in the app.
 - [ON SITE for Labourers: Day Work Near You, Posted by Local Firms, Free to Take](https://onsitetrades.app/for/for-labourers-and-day-work/): How a labourer or a trade looking for day work uses ON SITE: see day-rate jobs from local builders, apply free, get on their team, and get paid through the app.
 
+## Fix it yourself (3D)
+- [Washing Machine Won't Drain? Fix It Step by Step in 3D](https://onsitetrades.app/fix/washing-machine-wont-drain/): Water left in the drum is usually a blocked filter. Turn a 3D washing machine round, look inside it and follow each step to clear it, and see when to stop and call someone.
+
 ## Legal
 - [Terms of use](https://api.onsitetrades.app/terms)
 - [Privacy policy](https://api.onsitetrades.app/privacy)
