@@ -66,6 +66,10 @@
 - [How the trade pay numbers are made](https://onsitetrades.app/trade-pay/method/): Where the trade pay figures come from (ONS pay survey, job advert tables and CPIH), how each sum is done, and what the figures cannot tell you.
 
 ## Fix it yourself (3D)
+- [How to Bleed a Radiator and Check Boiler Pressure in 3D](https://onsitetrades.app/fix/bleed-a-radiator/): Cold at the top and hot at the bottom means trapped air. See inside a 3D radiator, let the air out, then check and top up the boiler pressure.
+- [How to Unblock a Sink and Clear the Trap in 3D](https://onsitetrades.app/fix/blocked-sink/): Most sink blockages sit in the plughole or the trap below it. Look inside a 3D trap, see where it blocks, and follow each step to clear it by hand.
+- [How to Fix a Dripping Tap, Step by Step in 3D](https://onsitetrades.app/fix/dripping-tap/): A drip from the spout is usually a worn washer or a worn ceramic cartridge. Take a 3D tap apart, see which one yours has, and follow each step to change it.
+- [Toilet Keeps Running? Find the Fault in 3D](https://onsitetrades.app/fix/toilet-keeps-running/): Water trickling into the pan means one of two valves is not shutting. Look inside a 3D cistern, find out which one, and follow each step to stop it.
 - [Washing Machine Won't Drain? Fix It Step by Step in 3D](https://onsitetrades.app/fix/washing-machine-wont-drain/): Water left in the drum is usually a blocked filter. Turn a 3D washing machine round, look inside it and follow each step to clear the blockage.
 
 ## Legal

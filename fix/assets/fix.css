@@ -65,6 +65,8 @@
 .fx-nav .btn{flex:1}
 .fx-nav #fx-back{flex:0 0 auto}
 
+@media (min-width:1061px){.fx-nav{position:sticky;bottom:-30px;margin-bottom:-30px;padding:16px 0 30px;background:var(--ink-2)}}
+
 /* written part of the page */
 .fix-article{padding-top:64px}
 .fix-article .article-body>h2:first-child{margin-top:0;border-top:0;padding-top:0}
