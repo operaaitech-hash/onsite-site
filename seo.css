@@ -114,3 +114,5 @@ tr:last-child td{border-bottom:0}
 @media (max-width:700px){.author-page{grid-template-columns:1fr}.author-page img{width:140px;height:140px}}
 /* a wide table must scroll inside its own box, never widen the page on a phone (31 Dec 2026) */
 .article-body{min-width:0;overflow-wrap:break-word}
+/* the button inside an article: the link colour above made its text yellow on yellow (31 Dec 2026) */
+.article-body a.btn-hi,.article-body a.btn-hi:hover{color:var(--hi-ink);border-bottom:0}
